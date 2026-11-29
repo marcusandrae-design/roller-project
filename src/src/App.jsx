@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createClient } from "@supabase/supabase-js";
+import PhotoManager from "./PhotoManager";
  
 const PROJECT_ID = "6cd27c11-e325-41d4-aa95-6175a3cde7bc";
 const supabase = createClient(
@@ -106,6 +107,7 @@ export default function App() {
   const [cashDate,setCashDate]=useState(today()); const [cashNote,setCashNote]=useState("");
   const [selectedMonth,setSelectedMonth]=useState(today().slice(0,7));
   const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
+ const [coverPhotos, setCoverPhotos] = useState({});
  
   function changeLanguage(code){localStorage.setItem("roller_language",code);setLanguage(code);}
   async function loadScooters(){if(!user)return;setLoading(true);const {data,error}=await supabase.from("scooters").select("*").eq("owner_name",user).order("created_at",{ascending:true});setLoading(false);if(error)return setError(error.message);setScooters(data||[]);}
@@ -114,6 +116,28 @@ export default function App() {
   async function loadCashTransactions(){if(!user)return;const {data,error}=await supabase.from("cash_transactions").select("*").eq("owner_name",user).order("transaction_date",{ascending:false});if(error)return setError(error.message);setCashTransactions(data||[]);}
   async function loadTasks(id){const {data,error}=await supabase.from("tasks").select("*").eq("project_id",PROJECT_ID).eq("scooter_id",id).order("created_at",{ascending:true});if(error)return setError(error.message);setTasks(data||[]);}
   async function loadExpenses(id){const {data,error}=await supabase.from("expenses").select("*").eq("scooter_id",id).order("expense_date",{ascending:false});if(error)return setError(error.message);setExpenses(data||[]);}
+ async function loadCoverPhotos() {
+  if (!user) return;
+  const { data, error } = await supabase
+    .from("scooter_photos")
+    .select("scooter_id, public_url, is_cover, created_at")
+    .in("scooter_id", scooters.map(x => x.id).length ? scooters.map(x => x.id) : [-1])
+    .order("is_cover", { ascending: false })
+    .order("created_at", { ascending: true });
+  if (error) return setError(error.message);
+  const map = {};
+  (data || []).forEach(photo => {
+    if (!map[photo.scooter_id] || photo.is_cover) map[photo.scooter_id] = photo.public_url;
+  });
+  setCoverPhotos(map);
+}
+ 
+Direkt nach der bestehenden useEffect-Zeile für refreshOverview ergänzen:
+useEffect(() => {
+  if (user && scooters.length) loadCoverPhotos();
+}, [user, scooters]);
+ 
+
   async function refreshOverview(){await Promise.all([loadScooters(),loadAllTasks(),loadAllExpenses(),loadCashTransactions()]);}
   async function refreshScooter(id){await Promise.all([loadTasks(id),loadExpenses(id)]);}
   useEffect(()=>{if(user&&!selectedScooter)refreshOverview();},[user,selectedScooter]);
@@ -171,24 +195,131 @@ export default function App() {
     {view==="finance"&&<><div style={styles.financeHero}><div style={styles.small}>{t("currentProfit")}</div><div style={{...styles.bigMoney,color:finance.profit>=0?"#22c55e":"#ef4444"}}>{money(finance.profit)}</div></div><div style={styles.card}><FinanceRow label={t("partsExpenses")} value={money(finance.parts)}/><FinanceRow label={t("toolsExpenses")} value={money(finance.tools)}/><FinanceRow label={t("scooterPurchases")} value={money(finance.purchases)}/><FinanceRow label={t("scooterRevenue")} value={money(finance.revenue)} emphasize/></div><div style={styles.statsGrid}><Stat label={t("inProgress")} value={scooters.filter(x=>x.status==="in_progress").length}/><Stat label={t("ready")} value={scooters.filter(x=>x.status==="ready").length}/><Stat label={t("sold")} value={scooters.filter(x=>x.status==="sold").length}/></div></>}
     {view==="business"&&<><div style={styles.card}><h2>{t("liquidity")}</h2><FinanceRow label={t("capitalIn")} value={money(capitalIn)}/><FinanceRow label={t("revenue")} value={money(finance.revenue)}/><FinanceRow label={t("operatingOutflows")} value={money(finance.purchases+finance.parts+finance.tools)}/><FinanceRow label={t("privateWithdrawals")} value={money(privateWithdrawals)}/><FinanceRow label={t("availableCash")} value={money(liquidity)} emphasize/></div><div style={styles.card}><h2>{t("capitalAndWithdrawals")}</h2><select style={styles.input} value={cashType} onChange={e=>setCashType(e.target.value)}><option value="capital_in">{t("capitalIn")}</option><option value="private_withdrawal">{t("privateWithdrawal")}</option></select><Field label={t("amountEuro")} value={cashAmount} setValue={setCashAmount} type="number"/><Field label={t("date")} value={cashDate} setValue={setCashDate} type="date"/><Field label={t("note")} value={cashNote} setValue={setCashNote}/><button style={styles.primaryButton} onClick={addCashTransaction}>{t("saveEntry")}</button></div><div style={styles.card}><h2>{t("monthlyReport")}</h2><Field label={t("month")} value={selectedMonth} setValue={setSelectedMonth} type="month"/><FinanceRow label={t("monthlyRevenue")} value={money(monthlyRevenue)}/><FinanceRow label={t("monthlyPurchases")} value={money(monthlyPurchases)}/><FinanceRow label={t("monthlyExpenses")} value={money(monthlyExpenses)}/><FinanceRow label={t("monthlyContribution")} value={money(monthlyContribution)} emphasize/><FinanceRow label={t("scootersSold")} value={String(monthScooters.length)}/></div><div style={styles.expenseList}>{cashTransactions.length===0&&<div style={styles.emptyCard}>{t("noEntries")}</div>}{cashTransactions.map(x=><div key={x.id} style={styles.expenseRow}><div><strong>{x.transaction_type==="capital_in"?t("capitalIn"):t("privateWithdrawal")}</strong><div style={styles.small}>{x.transaction_date}{x.note?` · ${x.note}`:""}</div></div><div style={styles.expenseRight}><strong>{x.transaction_type==="capital_in"?"+":"−"}{money(x.amount)}</strong><button style={styles.deleteButton} onClick={()=>deleteCashTransaction(x.id)}>{t("delete")}</button></div></div>)}</div></>}
     {view==="dashboard"&&<><div style={styles.dashboardHero}><div><div style={styles.small}>{t("timoStats")}</div><div style={styles.dashboardName}>{user}</div></div><div style={styles.dashboardRevenue}>💰 {money(userRevenue)}</div></div><div style={styles.dashboardGrid}><DashboardStat icon="🔧" value={userCompletedTasks} label={t("completedTasks")}/><DashboardStat icon="🛵" value={userCompletedScooters} label={t("completedScooters")}/><DashboardStat icon="🇺🇸" value={userEnglishTasks} label={`EN ${t("languageTasks")}`}/><DashboardStat icon="🇫🇷" value={userFrenchTasks} label={`FR ${t("languageTasks")}`}/></div><div style={styles.card}><h2>🏅 {t("badges")}</h2><div style={styles.badgeGrid}>{earnedBadges.length?earnedBadges.map((badge,i)=><div key={i} style={styles.badge}><span style={styles.badgeIcon}>{badge.icon}</span><strong>{badge.label}</strong></div>):<div style={styles.muted}>{t("nextBadge")}: 🔧 {t("mechanic1")}</div>}</div></div><div style={styles.card}><div style={styles.small}>{t("nextBadge")}</div><div style={styles.goalRow}><span>🔧 {t("mechanic2")}</span><strong>{Math.min(userCompletedTasks,15)} / 15</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userCompletedTasks/15*100)}%`}}/></div><div style={styles.goalRow}><span>🇫🇷 {t("frenchMechanic")}</span><strong>{Math.min(userFrenchTasks,5)} / 5</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userFrenchTasks/5*100)}%`}}/></div></div><p style={styles.dashboardNote}>ℹ️ Sprachstatistiken zählen Aufgaben, die ab diesem Update auf EN oder FR erledigt und dabei von {user} abgeschlossen wurden.</p></>}
-    {view==="scooters"&&<><div style={styles.scooterList}>{scooters.map(x=><button key={x.id} style={styles.scooterCard} onClick={()=>setSelectedScooter(x)}><div style={styles.scooterIcon}>🛵</div><div style={styles.scooterInformation}><strong style={styles.scooterTitle}>{x.manufacturer} {x.model}</strong><div style={styles.small}>{t("modelYear")}: {x.construction_year||t("notProvided")} · {statusText(x.status,t)}</div><div style={styles.small}>{t("purchase")}: {money(x.purchase_price)}</div></div><span style={styles.arrow}>›</span></button>)}</div>{!loading&&scooters.length===0&&<div style={styles.emptyCard}><div style={styles.largeIcon}>🛵</div><h2>{t("noScooter")}</h2></div>}{!showScooterForm&&<button style={styles.primaryButton} onClick={()=>setShowScooterForm(true)}>{t("addScooter")}</button>}{showScooterForm&&<div style={styles.card}><h2>{t("newScooter")}</h2><Field label={t("manufacturer")} value={manufacturer} setValue={setManufacturer} placeholder={t("exampleManufacturer")}/><Field label={t("type")} value={model} setValue={setModel} placeholder={t("exampleType")}/><Field label={t("modelYear")} value={constructionYear} setValue={setConstructionYear} type="number"/><Field label={t("purchasePriceEuro")} value={purchasePrice} setValue={setPurchasePrice} type="number"/><button style={styles.primaryButton} onClick={addScooter}>{t("saveScooter")}</button><button style={styles.secondaryButton} onClick={()=>setShowScooterForm(false)}>{t("cancel")}</button></div>}</>}
+    {view==="scooters"&&<><div style={styles.scooterList}>{scooters.map(x=><button key={x.id} style={styles.scooterCard} onClick={()=>setSelectedScooter(x)}>{coverPhotos[x.id] ? (
+  <img src={coverPhotos[x.id]} alt={`${x.manufacturer} ${x.model}`} style={styles.scooterCover} />
+) : (
+  <div style={styles.scooterIcon}>🛵</div>
+<div style={styles.scooterInformation}><strong style={styles.scooterTitle}>{x.manufacturer} {x.model}</strong><div style={styles.small}>{t("modelYear")}: {x.construction_year||t("notProvided")} · {statusText(x.status,t)}</div><div style={styles.small}>{t("purchase")}: {money(x.purchase_price)}</div></div><span style={styles.arrow}>›</span></button>)}</div>{!loading&&scooters.length===0&&<div style={styles.emptyCard}><div style={styles.largeIcon}>🛵</div><h2>{t("noScooter")}</h2></div>}{!showScooterForm&&<button style={styles.primaryButton} onClick={()=>setShowScooterForm(true)}>{t("addScooter")}</button>}{showScooterForm&&<div style={styles.card}><h2>{t("newScooter")}</h2><Field label={t("manufacturer")} value={manufacturer} setValue={setManufacturer} placeholder={t("exampleManufacturer")}/><Field label={t("type")} value={model} setValue={setModel} placeholder={t("exampleType")}/><Field label={t("modelYear")} value={constructionYear} setValue={setConstructionYear} type="number"/><Field label={t("purchasePriceEuro")} value={purchasePrice} setValue={setPurchasePrice} type="number"/><button style={styles.primaryButton} onClick={addScooter}>{t("saveScooter")}</button><button style={styles.secondaryButton} onClick={()=>setShowScooterForm(false)}>{t("cancel")}</button></div>}</>}
   </div></div>;
  
-  return <div style={styles.page}><div style={styles.container}>
-    <div style={styles.header}><div><p style={styles.orange}>{statusText(selectedScooter.status,t).toUpperCase()}</p><h1 style={styles.title}>{selectedScooter.manufacturer} {selectedScooter.model}</h1><p style={styles.muted}>{t("modelYear")}: {selectedScooter.construction_year||t("notProvided")} · {t("active")}: <strong>{user}</strong></p></div><button style={styles.smallButton} onClick={returnToOverview}>{t("overview")}</button></div>
-    {error&&<div style={styles.error}>{error}</div>}
-    <div style={styles.businessCard}><h2>{t("businessCase")}</h2><FinanceRow label={t("purchase")} value={money(purchaseCost)}/><FinanceRow label={t("partsShort")} value={money(currentParts)}/><FinanceRow label={t("sale")} value={selectedScooter.status==="sold"?money(saleRevenue):"—"}/><FinanceRow label={t("contributionMargin")} value={selectedScooter.status==="sold"?money(contributionMargin):"—"} emphasize/><FinanceRow label={t("margin")} value={selectedScooter.status==="sold"?`${marginPct.toFixed(1)} %`:"—"}/><p style={styles.small}>{t("marginFormula")}</p></div>
-    <div style={styles.card}><p style={styles.muted}>{t("totalProgress")}</p><div style={styles.progressNumber}>{progress}%</div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${progress}%`}}/></div><p style={styles.small}>{completed} / {tasks.length} {t("tasksDone")}</p></div>
-    <h2>{t("newTask")}</h2><div style={styles.card}><input style={styles.input} value={newTask} onChange={e=>setNewTask(e.target.value)} placeholder={t("taskPlaceholder")}/><select style={styles.input} value={assignedTo} onChange={e=>setAssignedTo(e.target.value)}><option value="Gemeinsam">{t("together")}</option><option>Marcus</option><option>Timo</option></select><button style={styles.primaryButton} onClick={addTask}>{t("add")}</button></div>
-    <h2>{t("tasks")}</h2><div style={styles.taskList}>{tasks.map(x=><button key={x.id} style={styles.task} onClick={()=>changeStatus(x)}><div><strong style={{textDecoration:x.status==="done"?"line-through":"none"}}>{x.title}</strong><div style={styles.small}>{t("responsible")}: {x.assigned_to} · {t("createdBy")} {x.created_by}</div></div><span style={styles.status}>{taskStatusText(x.status,t)}</span></button>)}</div>
-    <h2>{t("expenses")}</h2><div style={styles.card}><Field label={t("description")} value={expenseDescription} setValue={setExpenseDescription}/><Field label={t("amountEuro")} value={expenseAmount} setValue={setExpenseAmount} type="number"/><label style={styles.label}>{t("category")}</label><select style={styles.input} value={expenseCategory} onChange={e=>setExpenseCategory(e.target.value)}><option value="parts">{t("parts")}</option><option value="tools">{t("tools")}</option></select><Field label={t("date")} value={expenseDate} setValue={setExpenseDate} type="date"/><button style={styles.primaryButton} onClick={addExpense}>{t("addExpense")}</button></div>
-    <div style={styles.card}><FinanceRow label={t("purchase")} value={money(purchaseCost)}/><FinanceRow label={t("parts")} value={money(currentParts)}/><FinanceRow label={t("tools")} value={money(currentTools)}/><FinanceRow label={t("totalCosts")} value={money(purchaseCost+currentParts+currentTools)} emphasize/></div>
-    <div style={styles.expenseList}>{expenses.map(x=><div key={x.id} style={styles.expenseRow}><div><strong>{x.description}</strong><div style={styles.small}>{x.category==="parts"?t("parts"):t("tools")} · {x.expense_date}</div></div><div style={styles.expenseRight}><strong>{money(x.amount)}</strong><button style={styles.deleteButton} onClick={()=>deleteExpense(x.id)}>{t("delete")}</button></div></div>)}</div>
-    {progress===100&&selectedScooter.status==="in_progress"&&<div style={styles.saleCard}><h2>{t("scooterComplete")}</h2><Field label={t("plannedSalePrice")} value={plannedSalePrice} setValue={setPlannedSalePrice} type="number"/><button style={styles.primaryButton} onClick={saveReadyForSale}>{t("markReady")}</button></div>}
-    {selectedScooter.status==="ready"&&<div style={styles.saleCard}><h2>{t("recordSale")}</h2><p style={styles.muted}>{t("plannedPrice")}: {money(selectedScooter.planned_sale_price)}</p><Field label={t("saleDate")} value={saleDate} setValue={setSaleDate} type="date"/><Field label={t("finalSalePrice")} value={finalSalePrice} setValue={setFinalSalePrice} type="number"/><button style={styles.primaryButton} onClick={markAsSold}>{t("completeSale")}</button></div>}
-    {selectedScooter.status==="sold"&&<div style={styles.soldCard}><h2>{t("soldCheck")}</h2><p>{t("saleDate")}: <strong>{selectedScooter.sale_date}</strong></p><p>{t("finalSalePrice")}: <strong>{money(saleRevenue)}</strong></p><p>{t("contributionMargin")}: <strong>{money(contributionMargin)}</strong></p><p>{t("margin")}: <strong>{marginPct.toFixed(1)} %</strong></p></div>}
-  </div></div>;
-}
+return <div style={styles.page}><div style={styles.container}> 
+
+    <div style={styles.header}><div><p style={styles.orange}>{statusText(selectedScooter.status,t).toUpperCase()}</p><h1 style={styles.title}>{selectedScooter.manufacturer} {selectedScooter.model}</h1><p style={styles.muted}>{t("modelYear")}: {selectedScooter.construction_year||t("notProvided")} · {t("active")}: <strong>{user}</strong></p></div><button style={styles.smallButton} onClick={returnToOverview}>{t("overview")}</button></div> 
+
+  
+
+    {error&&<div style={styles.error}>{error}</div>} 
+
+  
+
+    <div style={styles.businessCard}><h2>{t("businessCase")}</h2><FinanceRow label={t("purchase")} value={money(purchaseCost)}/><FinanceRow label={t("partsShort")} value={money(currentParts)}/><FinanceRow label={t("sale")} value={selectedScooter.status==="sold"?money(saleRevenue):"—"}/><FinanceRow label={t("contributionMargin")} value={selectedScooter.status==="sold"?money(contributionMargin):"—"} emphasize/><FinanceRow label={t("margin")} value={selectedScooter.status==="sold"?`${marginPct.toFixed(1)} %`:"—"}/><p style={styles.small}>{t("marginFormula")}</p></div> 
+
+  
+
+    <div style={styles.card}><p style={styles.muted}>{t("totalProgress")}</p><div style={styles.progressNumber}>{progress}%</div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${progress}%`}}/></div><p style={styles.small}>{completed} / {tasks.length} {t("tasksDone")}</p></div> 
+
+  
+
+    <h2>{t("newTask")}</h2> 
+
+    <div style={styles.card}><input style={styles.input} value={newTask} onChange={e=>setNewTask(e.target.value)} placeholder={t("taskPlaceholder")}/><select style={styles.input} value={assignedTo} onChange={e=>setAssignedTo(e.target.value)}><option value="Gemeinsam">{t("together")}</option><option>Marcus</option><option>Timo</option></select><button style={styles.primaryButton} onClick={addTask}>{t("add")}</button></div> 
+
+  
+
+    <h2>{t("tasks")}</h2> 
+
+    <div style={styles.taskList}>{tasks.map(x=><button key={x.id} style={styles.task} onClick={()=>changeStatus(x)}><div><strong style={{textDecoration:x.status==="done"?"line-through":"none"}}>{x.title}</strong><div style={styles.small}>{t("responsible")}: {x.assigned_to} · {t("createdBy")} {x.created_by}</div></div><span style={styles.status}>{taskStatusText(x.status,t)}</span></button>)}</div> 
+
+  
+
+    <h2>{t("expenses")}</h2> 
+
+    <div style={styles.card}><Field label={t("description")} value={expenseDescription} setValue={setExpenseDescription}/><Field label={t("amountEuro")} value={expenseAmount} setValue={setExpenseAmount} type="number"/><label style={styles.label}>{t("category")}</label><select style={styles.input} value={expenseCategory} onChange={e=>setExpenseCategory(e.target.value)}><option value="parts">{t("parts")}</option><option value="tools">{t("tools")}</option></select><Field label={t("date")} value={expenseDate} setValue={setExpenseDate} type="date"/><button style={styles.primaryButton} onClick={addExpense}>{t("addExpense")}</button></div> 
+
+  
+
+    <div style={styles.card}><FinanceRow label={t("purchase")} value={money(purchaseCost)}/><FinanceRow label={t("parts")} value={money(currentParts)}/><FinanceRow label={t("tools")} value={money(currentTools)}/><FinanceRow label={t("totalCosts")} value={money(purchaseCost+currentParts+currentTools)} emphasize/></div> 
+
+  
+
+    <div style={styles.expenseList}>{expenses.map(x=><div key={x.id} style={styles.expenseRow}><div><strong>{x.description}</strong><div style={styles.small}>{x.category==="parts"?t("parts"):t("tools")} · {x.expense_date}</div></div><div style={styles.expenseRight}><strong>{money(x.amount)}</strong><button style={styles.deleteButton} onClick={()=>deleteExpense(x.id)}>{t("delete")}</button></div></div>)}</div> 
+
+  
+
+    {progress===100&&selectedScooter.status==="in_progress"&& 
+
+      <div style={styles.saleCard}> 
+
+        <h2>{t("scooterComplete")}</h2> 
+
+        <Field label={t("plannedSalePrice")} value={plannedSalePrice} setValue={setPlannedSalePrice} type="number"/> 
+
+        <button style={styles.primaryButton} onClick={saveReadyForSale}>{t("markReady")}</button> 
+
+      </div> 
+
+    } 
+
+  
+
+    {selectedScooter.status==="ready"&& 
+
+      <div style={styles.saleCard}> 
+
+        <h2>{t("recordSale")}</h2> 
+
+        <p style={styles.muted}>{t("plannedPrice")}: {money(selectedScooter.planned_sale_price)}</p> 
+
+        <Field label={t("saleDate")} value={saleDate} setValue={setSaleDate} type="date"/> 
+
+        <Field label={t("finalSalePrice")} value={finalSalePrice} setValue={setFinalSalePrice} type="number"/> 
+
+        <button style={styles.primaryButton} onClick={markAsSold}>{t("completeSale")}</button> 
+
+      </div> 
+
+    } 
+
+  
+
+    {selectedScooter.status==="sold"&& 
+
+      <div style={styles.soldCard}> 
+
+        <h2>{t("soldCheck")}</h2> 
+
+        <p>{t("saleDate")}: <strong>{selectedScooter.sale_date}</strong></p> 
+
+        <p>{t("finalSalePrice")}: <strong>{money(saleRevenue)}</strong></p> 
+
+        <p>{t("contributionMargin")}: <strong>{money(contributionMargin)}</strong></p> 
+
+        <p>{t("margin")}: <strong>{marginPct.toFixed(1)} %</strong></p> 
+
+      </div> 
+
+    } 
+
+  
+
+    <PhotoManager 
+
+      supabase={supabase} 
+
+      scooter={selectedScooter} 
+
+      tasks={tasks} 
+
+      user={user} 
+
+      language={language} 
+
+      onCoverChanged={loadCoverPhotos} 
+
+    /> 
+  
+
+  </div></div>; 
  
 function LanguageButtons({language,changeLanguage,compact=false}){return <div style={compact?styles.languageSelectorCompact:styles.languageSelector}>{["de","en","fr"].map(code=><button key={code} style={language===code?(compact?styles.languageActiveSmall:styles.languageActive):(compact?styles.languageButtonSmall:styles.languageButton)} onClick={()=>changeLanguage(code)}>{compact?code.toUpperCase():code==="de"?"🇩🇪 DE":code==="en"?"🇺🇸 EN":"🇫🇷 FR"}</button>)}</div>}
 function Nav({active,onClick,children}){return <button style={active?styles.navActive:styles.navButton} onClick={onClick}>{children}</button>}
@@ -202,3 +333,12 @@ function taskStatusText(status,t){return status==="done"?t("done"):status==="in_
 const styles={
   page:{minHeight:"100vh",background:"#0b1018",color:"white",padding:"24px 16px",fontFamily:'-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif'},container:{maxWidth:680,margin:"0 auto"},selectionCard:{maxWidth:520,margin:"80px auto 0",background:"#151c27",border:"1px solid #293548",borderRadius:24,padding:24},card:{background:"#151c27",border:"1px solid #293548",borderRadius:24,padding:20,marginBottom:24},businessCard:{background:"#111c17",border:"2px solid #22c55e",borderRadius:24,padding:20,marginBottom:24},saleCard:{background:"#17251b",border:"1px solid #22c55e",borderRadius:24,padding:20,marginTop:28},soldCard:{background:"#17251b",border:"2px solid #22c55e",borderRadius:24,padding:20,marginTop:28},emptyCard:{background:"#151c27",border:"1px dashed #3b4a60",borderRadius:20,padding:24,marginBottom:20,textAlign:"center"},logo:{fontSize:36},largeIcon:{fontSize:44},orange:{color:"#f97316",fontSize:12,fontWeight:800,letterSpacing:2},title:{margin:0},muted:{color:"#94a3b8"},small:{color:"#94a3b8",fontSize:12,marginTop:6},label:{display:"block",color:"#cbd5e1",fontSize:13,fontWeight:600,marginBottom:6},header:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:16,marginBottom:24},headerActions:{display:"flex",flexDirection:"column",alignItems:"flex-end"},nav:{display:"grid",gridTemplateColumns:"repeat(4,1fr)",gap:8,marginBottom:24},navButton:{border:"1px solid #293548",borderRadius:14,padding:12,background:"#151c27",color:"white",fontWeight:700,cursor:"pointer"},navActive:{border:"1px solid #f97316",borderRadius:14,padding:12,background:"#f97316",color:"#111827",fontWeight:800,cursor:"pointer"},primaryButton:{width:"100%",border:0,borderRadius:14,padding:14,marginTop:10,background:"#f97316",color:"#111827",fontWeight:700,fontSize:16,cursor:"pointer"},secondaryButton:{width:"100%",border:"1px solid #293548",borderRadius:14,padding:14,marginTop:10,background:"#1d2735",color:"white",fontWeight:700,cursor:"pointer"},smallButton:{border:"1px solid #293548",borderRadius:12,padding:"10px 12px",background:"#151c27",color:"white",cursor:"pointer"},input:{display:"block",width:"100%",boxSizing:"border-box",marginBottom:14,padding:14,border:"1px solid #293548",borderRadius:14,background:"#1d2735",color:"white",fontSize:16},scooterList:{display:"grid",gap:12,marginBottom:20},scooterCard:{width:"100%",display:"flex",alignItems:"center",gap:14,padding:18,textAlign:"left",border:"1px solid #293548",borderRadius:18,background:"#151c27",color:"white",cursor:"pointer"},scooterIcon:{fontSize:34},scooterInformation:{flex:1},scooterTitle:{fontSize:18},arrow:{color:"#f97316",fontSize:32},progressNumber:{fontSize:40,fontWeight:800},progressBackground:{height:9,background:"#1d2735",borderRadius:99,overflow:"hidden"},progressBar:{height:"100%",background:"#f97316"},taskList:{display:"grid",gap:10,marginBottom:28},task:{width:"100%",display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,padding:16,textAlign:"left",border:"1px solid #293548",borderRadius:16,background:"#151c27",color:"white",cursor:"pointer"},status:{color:"#f97316",fontSize:13,fontWeight:700},expenseList:{display:"grid",gap:10,marginBottom:28},expenseRow:{display:"flex",justifyContent:"space-between",gap:12,padding:16,border:"1px solid #293548",borderRadius:16,background:"#151c27"},expenseRight:{textAlign:"right"},deleteButton:{display:"block",marginTop:6,border:0,background:"transparent",color:"#fca5a5",cursor:"pointer"},dashboardHero:{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16,background:"linear-gradient(135deg,#151c27,#12251a)",border:"1px solid #22c55e",borderRadius:24,padding:22,marginBottom:16},dashboardName:{fontSize:28,fontWeight:800,marginTop:4},dashboardRevenue:{fontSize:24,fontWeight:800,color:"#22c55e"},dashboardGrid:{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:10,marginBottom:18},dashboardStat:{background:"#151c27",border:"1px solid #293548",borderRadius:18,padding:16,textAlign:"center"},dashboardStatIcon:{fontSize:28},dashboardStatValue:{fontSize:30,fontWeight:800,marginTop:6},badgeGrid:{display:"grid",gridTemplateColumns:"repeat(2,1fr)",gap:10},badge:{display:"flex",alignItems:"center",gap:10,background:"#1d2735",border:"1px solid #293548",borderRadius:14,padding:12},badgeIcon:{fontSize:26},goalRow:{display:"flex",justifyContent:"space-between",gap:12,margin:"16px 0 7px"},dashboardNote:{color:"#94a3b8",fontSize:12,lineHeight:1.5},financeHero:{background:"#151c27",border:"1px solid #293548",borderRadius:24,padding:22,marginBottom:18},bigMoney:{fontSize:38,fontWeight:800,marginTop:8},financeRow:{display:"flex",justifyContent:"space-between",gap:20,padding:"14px 0",borderBottom:"1px solid #293548"},financeEmphasis:{fontSize:17,color:"#f97316"},statsGrid:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10},statCard:{background:"#151c27",border:"1px solid #293548",borderRadius:16,padding:16,textAlign:"center"},statNumber:{fontSize:28,fontWeight:800},error:{background:"#451a1a",border:"1px solid #7f1d1d",color:"#fecaca",borderRadius:14,padding:14,marginBottom:20},languageSelector:{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,margin:"18px 0"},languageSelectorCompact:{display:"flex",gap:5,justifyContent:"flex-end",marginBottom:8},languageButton:{border:"1px solid #293548",borderRadius:12,padding:10,background:"#1d2735",color:"white",cursor:"pointer"},languageActive:{border:"1px solid #f97316",borderRadius:12,padding:10,background:"#f97316",color:"#111827",fontWeight:800,cursor:"pointer"},languageButtonSmall:{border:"1px solid #293548",borderRadius:8,padding:"5px 7px",background:"#151c27",color:"white",cursor:"pointer",fontSize:11},languageActiveSmall:{border:"1px solid #f97316",borderRadius:8,padding:"5px 7px",background:"#f97316",color:"#111827",fontWeight:800,cursor:"pointer",fontSize:11}
 };
+
+scooterCover: {
+  width: 72,
+  height: 72,
+  objectFit: "cover",
+  borderRadius: 14,
+  flexShrink: 0
+},
+
