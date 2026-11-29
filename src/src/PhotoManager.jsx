@@ -39,7 +39,7 @@ export default function PhotoManager({ supabase, scooter, tasks, user, language,
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
- 
+ };
   async function loadPhotos() {
     const { data, error } = await supabase
       .from("scooter_photos")
