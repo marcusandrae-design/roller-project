@@ -132,7 +132,7 @@ export default function App() {
   setCoverPhotos(map);
 }
  
-Direkt nach der bestehenden useEffect-Zeile für refreshOverview ergänzen:
+useEffect-Zeile für refreshOverview ergänzen:
 useEffect(() => {
   if (user && scooters.length) loadCoverPhotos();
 }, [user, scooters]);
