@@ -176,6 +176,8 @@ const translations = {
 
 const homeLabels={de:{home:"Übersicht",scootersCount:"Roller",finance:"Finanzen",invested:"Investiert",current:"Aktuell",nextTaskLabel:"Nächste Arbeit",assignedToLabel:"Zuständig",noCurrentScooter:"Noch kein aktueller Roller",noOpenTask:"Keine offene Arbeit",marginShort:"Marge"},en:{home:"Overview",scootersCount:"Scooters",finance:"Finances",invested:"Invested",current:"Current",nextTaskLabel:"Next Task",assignedToLabel:"Assigned to",noCurrentScooter:"No current scooter",noOpenTask:"No open task",marginShort:"Margin"},fr:{home:"Aperçu",scootersCount:"Scooters",finance:"Finances",invested:"Investi",current:"Actuel",nextTaskLabel:"Prochaine tâche",assignedToLabel:"Responsable",noCurrentScooter:"Aucun scooter actuel",noOpenTask:"Aucune tâche ouverte",marginShort:"Marge"}}; 
 
+const periodLabels={de:{period:"Zeitraum",year:"Jahr",month:"Monat",purchased:"Roller gekauft",sold:"Verkauft",revenue:"Umsatz",contribution:"Deckungsbeitrag",averageMargin:"Ø Marge",averageDays:"Ø Zeit bis Verkauf",averageContribution:"Ø Deckungsbeitrag/Roller",days:"Tage"},en:{period:"Period",year:"Year",month:"Month",purchased:"Scooters Purchased",sold:"Sold",revenue:"Revenue",contribution:"Contribution Margin",averageMargin:"Avg. Margin",averageDays:"Avg. Time to Sale",averageContribution:"Avg. Contribution Margin/Scooter",days:"Days"},fr:{period:"Période",year:"Année",month:"Mois",purchased:"Scooters achetés",sold:"Vendus",revenue:"Chiffre d'affaires",contribution:"Marge contributive",averageMargin:"Marge moyenne",averageDays:"Délai moyen de vente",averageContribution:"Marge contributive moyenne/scooter",days:"Jours"}}; 
+
   
 
 export default function App() { 
@@ -185,6 +187,8 @@ export default function App() {
   const t=(key)=>translations[language][key]||translations.de[key]||key; 
 
   const h=(key)=>homeLabels[language][key]||homeLabels.de[key]||key; 
+
+  const p=(key)=>periodLabels[language][key]||periodLabels.de[key]||key; 
 
   const [user,setUser]=useState(()=>localStorage.getItem("roller_user")||""); 
 
@@ -217,6 +221,10 @@ export default function App() {
   const [cashDate,setCashDate]=useState(today()); const [cashNote,setCashNote]=useState(""); 
 
   const [selectedMonth,setSelectedMonth]=useState(today().slice(0,7)); 
+
+  const [reportMode,setReportMode]=useState("year"); 
+
+  const [selectedYear,setSelectedYear]=useState(today().slice(0,4)); 
 
   const [error,setError]=useState(""); const [loading,setLoading]=useState(false); 
 
@@ -298,15 +306,23 @@ export default function App() {
 
   const liquidity=capitalIn+finance.revenue-finance.purchases-finance.parts-finance.tools-privateWithdrawals; 
 
-  const monthScooters=scooters.filter(x=>(x.sale_date||"").startsWith(selectedMonth)); 
+  const reportPrefix=reportMode==="month"?selectedMonth:selectedYear; 
 
-  const monthlyRevenue=monthScooters.reduce((s,x)=>s+Number(x.final_sale_price||0),0); 
+  const reportPurchasedScooters=scooters.filter(x=>(x.created_at||"").startsWith(reportPrefix)); 
 
-  const monthlyPurchases=scooters.filter(x=>(x.created_at||"").startsWith(selectedMonth)).reduce((s,x)=>s+Number(x.purchase_price||0),0); 
+  const reportSoldScooters=scooters.filter(x=>(x.sale_date||"").startsWith(reportPrefix)); 
 
-  const monthlyExpenses=allExpenses.filter(x=>(x.expense_date||"").startsWith(selectedMonth)).reduce((s,x)=>s+Number(x.amount||0),0); 
+  const reportRevenue=reportSoldScooters.reduce((sum,x)=>sum+Number(x.final_sale_price||0),0); 
 
-  const monthlyContribution=monthScooters.reduce((sum,scooter)=>{const parts=allExpenses.filter(x=>x.scooter_id===scooter.id&&x.category==="parts").reduce((s,x)=>s+Number(x.amount),0);return sum+Number(scooter.final_sale_price||0)-Number(scooter.purchase_price||0)-parts;},0); 
+  const reportContribution=reportSoldScooters.reduce((sum,scooter)=>{const parts=allExpenses.filter(x=>x.scooter_id===scooter.id&&x.category==="parts").reduce((partSum,x)=>partSum+Number(x.amount),0);return sum+Number(scooter.final_sale_price||0)-Number(scooter.purchase_price||0)-parts;},0); 
+
+  const reportAverageMargin=reportRevenue>0?reportContribution/reportRevenue*100:0; 
+
+  const reportAverageContribution=reportSoldScooters.length?reportContribution/reportSoldScooters.length:0; 
+
+  const reportSaleDays=reportSoldScooters.map(scooter=>{const start=new Date(scooter.created_at);const end=new Date(scooter.sale_date);return Math.max(0,Math.round((end-start)/86400000));}).filter(Number.isFinite); 
+
+  const reportAverageDays=reportSaleDays.length?Math.round(reportSaleDays.reduce((sum,days)=>sum+days,0)/reportSaleDays.length):0; 
 
   const userCompletedTasks=allTasks.filter(x=>x.status==="done"&&x.completed_by===user).length; 
 
@@ -364,7 +380,7 @@ export default function App() {
 
     {view==="finance"&&<><div style={styles.financeHero}><div style={styles.small}>{t("currentProfit")}</div><div style={{...styles.bigMoney,color:finance.profit>=0?"#22c55e":"#ef4444"}}>{money(finance.profit)}</div></div><div style={styles.card}><FinanceRow label={t("partsExpenses")} value={money(finance.parts)}/><FinanceRow label={t("toolsExpenses")} value={money(finance.tools)}/><FinanceRow label={t("scooterPurchases")} value={money(finance.purchases)}/><FinanceRow label={t("scooterRevenue")} value={money(finance.revenue)} emphasize/></div><div style={styles.statsGrid}><Stat label={t("inProgress")} value={scooters.filter(x=>x.status==="in_progress").length}/><Stat label={t("ready")} value={scooters.filter(x=>x.status==="ready").length}/><Stat label={t("sold")} value={scooters.filter(x=>x.status==="sold").length}/></div></>} 
 
-    {view==="business"&&<><div style={styles.card}><h2>{t("liquidity")}</h2><FinanceRow label={t("capitalIn")} value={money(capitalIn)}/><FinanceRow label={t("revenue")} value={money(finance.revenue)}/><FinanceRow label={t("operatingOutflows")} value={money(finance.purchases+finance.parts+finance.tools)}/><FinanceRow label={t("privateWithdrawals")} value={money(privateWithdrawals)}/><FinanceRow label={t("availableCash")} value={money(liquidity)} emphasize/></div><div style={styles.card}><h2>{t("capitalAndWithdrawals")}</h2><select style={styles.input} value={cashType} onChange={e=>setCashType(e.target.value)}><option value="capital_in">{t("capitalIn")}</option><option value="private_withdrawal">{t("privateWithdrawal")}</option></select><Field label={t("amountEuro")} value={cashAmount} setValue={setCashAmount} type="number"/><Field label={t("date")} value={cashDate} setValue={setCashDate} type="date"/><Field label={t("note")} value={cashNote} setValue={setCashNote}/><button style={styles.primaryButton} onClick={addCashTransaction}>{t("saveEntry")}</button></div><div style={styles.card}><h2>{t("monthlyReport")}</h2><Field label={t("month")} value={selectedMonth} setValue={setSelectedMonth} type="month"/><FinanceRow label={t("monthlyRevenue")} value={money(monthlyRevenue)}/><FinanceRow label={t("monthlyPurchases")} value={money(monthlyPurchases)}/><FinanceRow label={t("monthlyExpenses")} value={money(monthlyExpenses)}/><FinanceRow label={t("monthlyContribution")} value={money(monthlyContribution)} emphasize/><FinanceRow label={t("scootersSold")} value={String(monthScooters.length)}/></div><div style={styles.expenseList}>{cashTransactions.length===0&&<div style={styles.emptyCard}>{t("noEntries")}</div>}{cashTransactions.map(x=><div key={x.id} style={styles.expenseRow}><div><strong>{x.transaction_type==="capital_in"?t("capitalIn"):t("privateWithdrawal")}</strong><div style={styles.small}>{x.transaction_date}{x.note?` · ${x.note}`:""}</div></div><div style={styles.expenseRight}><strong>{x.transaction_type==="capital_in"?"+":"−"}{money(x.amount)}</strong><button style={styles.deleteButton} onClick={()=>deleteCashTransaction(x.id)}>{t("delete")}</button></div></div>)}</div></>} 
+    {view==="business"&&<><div style={styles.card}><h2>{t("liquidity")}</h2><FinanceRow label={t("capitalIn")} value={money(capitalIn)}/><FinanceRow label={t("revenue")} value={money(finance.revenue)}/><FinanceRow label={t("operatingOutflows")} value={money(finance.purchases+finance.parts+finance.tools)}/><FinanceRow label={t("privateWithdrawals")} value={money(privateWithdrawals)}/><FinanceRow label={t("availableCash")} value={money(liquidity)} emphasize/></div><div style={styles.card}><h2>{t("capitalAndWithdrawals")}</h2><select style={styles.input} value={cashType} onChange={e=>setCashType(e.target.value)}><option value="capital_in">{t("capitalIn")}</option><option value="private_withdrawal">{t("privateWithdrawal")}</option></select><Field label={t("amountEuro")} value={cashAmount} setValue={setCashAmount} type="number"/><Field label={t("date")} value={cashDate} setValue={setCashDate} type="date"/><Field label={t("note")} value={cashNote} setValue={setCashNote}/><button style={styles.primaryButton} onClick={addCashTransaction}>{t("saveEntry")}</button></div><div style={styles.card}><h2>{p("period")}</h2><div style={styles.reportModeGrid}><button style={reportMode==="year"?styles.reportModeActive:styles.reportModeButton} onClick={()=>setReportMode("year")}>{p("year")}</button><button style={reportMode==="month"?styles.reportModeActive:styles.reportModeButton} onClick={()=>setReportMode("month")}>{p("month")}</button></div>{reportMode==="year"?<label style={styles.label}>{p("year")}<input style={styles.input} type="number" min="2000" max="2100" value={selectedYear} onChange={e=>setSelectedYear(e.target.value.slice(0,4))}/></label>:<Field label={p("month")} value={selectedMonth} setValue={setSelectedMonth} type="month"/>}<div style={styles.reportGrid}><ReportMetric label={p("purchased")} value={String(reportPurchasedScooters.length)}/><ReportMetric label={p("sold")} value={String(reportSoldScooters.length)}/><ReportMetric label={p("revenue")} value={money(reportRevenue)}/><ReportMetric label={p("contribution")} value={money(reportContribution)} highlight/><ReportMetric label={p("averageMargin")} value={`${reportAverageMargin.toFixed(1)} %`}/><ReportMetric label={p("averageDays")} value={`${reportAverageDays} ${p("days")}`}/><ReportMetric label={p("averageContribution")} value={money(reportAverageContribution)}/></div></div><div style={styles.expenseList}>{cashTransactions.length===0&&<div style={styles.emptyCard}>{t("noEntries")}</div>}{cashTransactions.map(x=><div key={x.id} style={styles.expenseRow}><div><strong>{x.transaction_type==="capital_in"?t("capitalIn"):t("privateWithdrawal")}</strong><div style={styles.small}>{x.transaction_date}{x.note?` · ${x.note}`:""}</div></div><div style={styles.expenseRight}><strong>{x.transaction_type==="capital_in"?"+":"−"}{money(x.amount)}</strong><button style={styles.deleteButton} onClick={()=>deleteCashTransaction(x.id)}>{t("delete")}</button></div></div>)}</div></>} 
 
     {view==="dashboard"&&<><div style={styles.dashboardHero}><div><div style={styles.small}>{t("timoStats")}</div><div style={styles.dashboardName}>{user}</div></div><div style={styles.dashboardRevenue}>💰 {money(userRevenue)}</div></div><div style={styles.dashboardGrid}><DashboardStat icon="🔧" value={userCompletedTasks} label={t("completedTasks")}/><DashboardStat icon="🛵" value={userCompletedScooters} label={t("completedScooters")}/><DashboardStat icon="🇺🇸" value={userEnglishTasks} label={`EN ${t("languageTasks")}`}/><DashboardStat icon="🇫🇷" value={userFrenchTasks} label={`FR ${t("languageTasks")}`}/></div><div style={styles.card}><h2>🏅 {t("badges")}</h2><div style={styles.badgeGrid}>{earnedBadges.length?earnedBadges.map((badge,i)=><div key={i} style={styles.badge}><span style={styles.badgeIcon}>{badge.icon}</span><strong>{badge.label}</strong></div>):<div style={styles.muted}>{t("nextBadge")}: 🔧 {t("mechanic1")}</div>}</div></div><div style={styles.card}><div style={styles.small}>{t("nextBadge")}</div><div style={styles.goalRow}><span>🔧 {t("mechanic2")}</span><strong>{Math.min(userCompletedTasks,15)} / 15</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userCompletedTasks/15*100)}%`}}/></div><div style={styles.goalRow}><span>🇫🇷 {t("frenchMechanic")}</span><strong>{Math.min(userFrenchTasks,5)} / 5</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userFrenchTasks/5*100)}%`}}/></div></div><p style={styles.dashboardNote}>ℹ️ Sprachstatistiken zählen Aufgaben, die ab diesem Update auf EN oder FR erledigt und dabei von {user} abgeschlossen wurden.</p></>} 
 
@@ -411,6 +427,8 @@ export default function App() {
 function LanguageButtons({language,changeLanguage,compact=false}){return <div style={compact?styles.languageSelectorCompact:styles.languageSelector}>{["de","en","fr"].map(code=><button key={code} style={language===code?(compact?styles.languageActiveSmall:styles.languageActive):(compact?styles.languageButtonSmall:styles.languageButton)} onClick={()=>changeLanguage(code)}>{compact?code.toUpperCase():code==="de"?"🇩🇪 DE":code==="en"?"🇺🇸 EN":"🇫🇷 FR"}</button>)}</div>} 
 
 function Nav({active,onClick,children}){return <button style={active?styles.navActive:styles.navButton} onClick={onClick}>{children}</button>} 
+
+function ReportMetric({label,value,highlight=false}){return <div style={{...styles.reportMetric,...(highlight?styles.reportMetricHighlight:{})}}><div style={styles.small}>{label}</div><strong style={styles.reportMetricValue}>{value}</strong></div>} 
 
 function Field({label,value,setValue,type="text",placeholder=""}){return <><label style={styles.label}>{label}</label><input style={styles.input} type={type} value={value} onChange={e=>setValue(e.target.value)} placeholder={placeholder}/></>} 
 
@@ -469,3 +487,17 @@ styles.currentTaskBox={background:"#1d2735",borderRadius:14,padding:13};
 styles.currentTaskLabel={color:"#94a3b8"}; 
 
 styles.currentTaskAssignee={color:"#94a3b8",fontSize:12,marginTop:6}; 
+
+styles.reportModeGrid={display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:14}; 
+
+styles.reportModeButton={border:"1px solid #293548",borderRadius:12,padding:11,background:"#1d2735",color:"white",fontWeight:700,cursor:"pointer"}; 
+
+styles.reportModeActive={border:"1px solid #f97316",borderRadius:12,padding:11,background:"#f97316",color:"#111827",fontWeight:800,cursor:"pointer"}; 
+
+styles.reportGrid={display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10,marginTop:8}; 
+
+styles.reportMetric={background:"#1d2735",border:"1px solid #293548",borderRadius:14,padding:13}; 
+
+styles.reportMetricHighlight={border:"1px solid #22c55e",background:"#12251a"}; 
+
+styles.reportMetricValue={display:"block",fontSize:19,marginTop:5}; 
