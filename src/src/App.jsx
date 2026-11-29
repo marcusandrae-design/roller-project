@@ -310,6 +310,7 @@ useEffect(() => {
 </>} 
 
 </div></div>; 
+ return <div style={styles.page}><div style={styles.container}>
     <div style={styles.header}><div><p style={styles.orange}>{statusText(selectedScooter.status,t).toUpperCase()}</p><h1 style={styles.title}>{selectedScooter.manufacturer} {selectedScooter.model}</h1><p style={styles.muted}>{t("modelYear")}: {selectedScooter.construction_year||t("notProvided")} · {t("active")}: <strong>{user}</strong></p></div><button style={styles.smallButton} onClick={returnToOverview}>{t("overview")}</button></div> 
 
   
