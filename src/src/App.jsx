@@ -187,22 +187,129 @@ useEffect(() => {
  
   if(!user)return <div style={styles.page}><div style={styles.selectionCard}><div style={styles.logo}>🔧</div><p style={styles.orange}>{t("project")}</p><h1>{t("who")}</h1><p style={styles.muted}>{t("chooseDeviceUser")}</p><LanguageButtons language={language} changeLanguage={changeLanguage}/><button style={styles.primaryButton} onClick={()=>chooseUser("Marcus")}>Marcus</button><button style={styles.secondaryButton} onClick={()=>chooseUser("Timo")}>Timo</button></div></div>;
  
-  if(!selectedScooter)return <div style={styles.page}><div style={styles.container}>
-    <div style={styles.header}><div><p style={styles.orange}>{t("project")}</p><h1 style={styles.title}>{view==="scooters"?t("myScooters"):view==="finance"?t("revenue"):view==="business"?t("business"):t("dashboard")}</h1><p style={styles.muted}>{t("active")}: <strong>{user}</strong></p></div><div style={styles.headerActions}><LanguageButtons compact language={language} changeLanguage={changeLanguage}/><button style={styles.smallButton} onClick={changeUser}>{t("switchUser")}</button></div></div>
-    <div style={styles.nav}><Nav active={view==="scooters"} onClick={()=>setView("scooters")}>🛵 {t("myScooters")}</Nav><Nav active={view==="finance"} onClick={()=>setView("finance")}>💶 {t("revenue")}</Nav><Nav active={view==="business"} onClick={()=>setView("business")}>📊 {t("business")}</Nav><Nav active={view==="dashboard"} onClick={()=>setView("dashboard")}>🏆 {t("dashboard")}</Nav></div>
-    {error&&<div style={styles.error}>{error}</div>}
-    {view==="finance"&&<><div style={styles.financeHero}><div style={styles.small}>{t("currentProfit")}</div><div style={{...styles.bigMoney,color:finance.profit>=0?"#22c55e":"#ef4444"}}>{money(finance.profit)}</div></div><div style={styles.card}><FinanceRow label={t("partsExpenses")} value={money(finance.parts)}/><FinanceRow label={t("toolsExpenses")} value={money(finance.tools)}/><FinanceRow label={t("scooterPurchases")} value={money(finance.purchases)}/><FinanceRow label={t("scooterRevenue")} value={money(finance.revenue)} emphasize/></div><div style={styles.statsGrid}><Stat label={t("inProgress")} value={scooters.filter(x=>x.status==="in_progress").length}/><Stat label={t("ready")} value={scooters.filter(x=>x.status==="ready").length}/><Stat label={t("sold")} value={scooters.filter(x=>x.status==="sold").length}/></div></>}
-    {view==="business"&&<><div style={styles.card}><h2>{t("liquidity")}</h2><FinanceRow label={t("capitalIn")} value={money(capitalIn)}/><FinanceRow label={t("revenue")} value={money(finance.revenue)}/><FinanceRow label={t("operatingOutflows")} value={money(finance.purchases+finance.parts+finance.tools)}/><FinanceRow label={t("privateWithdrawals")} value={money(privateWithdrawals)}/><FinanceRow label={t("availableCash")} value={money(liquidity)} emphasize/></div><div style={styles.card}><h2>{t("capitalAndWithdrawals")}</h2><select style={styles.input} value={cashType} onChange={e=>setCashType(e.target.value)}><option value="capital_in">{t("capitalIn")}</option><option value="private_withdrawal">{t("privateWithdrawal")}</option></select><Field label={t("amountEuro")} value={cashAmount} setValue={setCashAmount} type="number"/><Field label={t("date")} value={cashDate} setValue={setCashDate} type="date"/><Field label={t("note")} value={cashNote} setValue={setCashNote}/><button style={styles.primaryButton} onClick={addCashTransaction}>{t("saveEntry")}</button></div><div style={styles.card}><h2>{t("monthlyReport")}</h2><Field label={t("month")} value={selectedMonth} setValue={setSelectedMonth} type="month"/><FinanceRow label={t("monthlyRevenue")} value={money(monthlyRevenue)}/><FinanceRow label={t("monthlyPurchases")} value={money(monthlyPurchases)}/><FinanceRow label={t("monthlyExpenses")} value={money(monthlyExpenses)}/><FinanceRow label={t("monthlyContribution")} value={money(monthlyContribution)} emphasize/><FinanceRow label={t("scootersSold")} value={String(monthScooters.length)}/></div><div style={styles.expenseList}>{cashTransactions.length===0&&<div style={styles.emptyCard}>{t("noEntries")}</div>}{cashTransactions.map(x=><div key={x.id} style={styles.expenseRow}><div><strong>{x.transaction_type==="capital_in"?t("capitalIn"):t("privateWithdrawal")}</strong><div style={styles.small}>{x.transaction_date}{x.note?` · ${x.note}`:""}</div></div><div style={styles.expenseRight}><strong>{x.transaction_type==="capital_in"?"+":"−"}{money(x.amount)}</strong><button style={styles.deleteButton} onClick={()=>deleteCashTransaction(x.id)}>{t("delete")}</button></div></div>)}</div></>}
-    {view==="dashboard"&&<><div style={styles.dashboardHero}><div><div style={styles.small}>{t("timoStats")}</div><div style={styles.dashboardName}>{user}</div></div><div style={styles.dashboardRevenue}>💰 {money(userRevenue)}</div></div><div style={styles.dashboardGrid}><DashboardStat icon="🔧" value={userCompletedTasks} label={t("completedTasks")}/><DashboardStat icon="🛵" value={userCompletedScooters} label={t("completedScooters")}/><DashboardStat icon="🇺🇸" value={userEnglishTasks} label={`EN ${t("languageTasks")}`}/><DashboardStat icon="🇫🇷" value={userFrenchTasks} label={`FR ${t("languageTasks")}`}/></div><div style={styles.card}><h2>🏅 {t("badges")}</h2><div style={styles.badgeGrid}>{earnedBadges.length?earnedBadges.map((badge,i)=><div key={i} style={styles.badge}><span style={styles.badgeIcon}>{badge.icon}</span><strong>{badge.label}</strong></div>):<div style={styles.muted}>{t("nextBadge")}: 🔧 {t("mechanic1")}</div>}</div></div><div style={styles.card}><div style={styles.small}>{t("nextBadge")}</div><div style={styles.goalRow}><span>🔧 {t("mechanic2")}</span><strong>{Math.min(userCompletedTasks,15)} / 15</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userCompletedTasks/15*100)}%`}}/></div><div style={styles.goalRow}><span>🇫🇷 {t("frenchMechanic")}</span><strong>{Math.min(userFrenchTasks,5)} / 5</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userFrenchTasks/5*100)}%`}}/></div></div><p style={styles.dashboardNote}>ℹ️ Sprachstatistiken zählen Aufgaben, die ab diesem Update auf EN oder FR erledigt und dabei von {user} abgeschlossen wurden.</p></>}
-    {view==="scooters"&&<><div style={styles.scooterList}>{scooters.map(x=><button key={x.id} style={styles.scooterCard} onClick={()=>setSelectedScooter(x)}>{coverPhotos[x.id] ? (
-  <img src={coverPhotos[x.id]} alt={`${x.manufacturer} ${x.model}`} style={styles.scooterCover} />
-) : (
-  <div style={styles.scooterIcon}>🛵</div>
-<div style={styles.scooterInformation}><strong style={styles.scooterTitle}>{x.manufacturer} {x.model}</strong><div style={styles.small}>{t("modelYear")}: {x.construction_year||t("notProvided")} · {statusText(x.status,t)}</div><div style={styles.small}>{t("purchase")}: {money(x.purchase_price)}</div></div><span style={styles.arrow}>›</span></button>)}</div>{!loading&&scooters.length===0&&<div style={styles.emptyCard}><div style={styles.largeIcon}>🛵</div><h2>{t("noScooter")}</h2></div>}{!showScooterForm&&<button style={styles.primaryButton} onClick={()=>setShowScooterForm(true)}>{t("addScooter")}</button>}{showScooterForm&&<div style={styles.card}><h2>{t("newScooter")}</h2><Field label={t("manufacturer")} value={manufacturer} setValue={setManufacturer} placeholder={t("exampleManufacturer")}/><Field label={t("type")} value={model} setValue={setModel} placeholder={t("exampleType")}/><Field label={t("modelYear")} value={constructionYear} setValue={setConstructionYear} type="number"/><Field label={t("purchasePriceEuro")} value={purchasePrice} setValue={setPurchasePrice} type="number"/><button style={styles.primaryButton} onClick={addScooter}>{t("saveScooter")}</button><button style={styles.secondaryButton} onClick={()=>setShowScooterForm(false)}>{t("cancel")}</button></div>}</>}
-  </div></div>;
- 
-return <div style={styles.page}><div style={styles.container}> 
+  {view==="scooters"&&<> 
 
+  <div style={styles.scooterList}> 
+
+    {scooters.map(x=><button 
+
+      key={x.id} 
+
+      style={styles.scooterCard} 
+
+      onClick={()=>setSelectedScooter(x)} 
+
+    > 
+
+      {coverPhotos[x.id] ? ( 
+
+        <img 
+
+          src={coverPhotos[x.id]} 
+
+          alt={`${x.manufacturer} ${x.model}`} 
+
+          style={styles.scooterCover} 
+
+        /> 
+
+      ) : ( 
+
+        <div style={styles.scooterIcon}>🛵</div> 
+
+      )} 
+
+  
+
+      <div style={styles.scooterInformation}> 
+
+        <strong style={styles.scooterTitle}> 
+
+          {x.manufacturer} {x.model} 
+
+        </strong> 
+
+        <div style={styles.small}> 
+
+          {t("modelYear")}: {x.construction_year||t("notProvided")} · {statusText(x.status,t)} 
+
+        </div> 
+
+        <div style={styles.small}> 
+
+          {t("purchase")}: {money(x.purchase_price)} 
+
+        </div> 
+
+      </div> 
+
+  
+
+      <span style={styles.arrow}>›</span> 
+
+    </button>)} 
+
+  </div> 
+
+  
+
+  {!loading&&scooters.length===0&& 
+
+    <div style={styles.emptyCard}> 
+
+      <div style={styles.largeIcon}>🛵</div> 
+
+      <h2>{t("noScooter")}</h2> 
+
+    </div> 
+
+  } 
+
+  
+
+  {!showScooterForm&& 
+
+    <button 
+
+      style={styles.primaryButton} 
+
+      onClick={()=>setShowScooterForm(true)} 
+
+    > 
+
+      {t("addScooter")} 
+
+    </button> 
+
+  } 
+
+  
+
+  {showScooterForm&& 
+
+    <div style={styles.card}> 
+
+      <h2>{t("newScooter")}</h2> 
+
+      <Field label={t("manufacturer")} value={manufacturer} setValue={setManufacturer} placeholder={t("exampleManufacturer")}/> 
+
+      <Field label={t("type")} value={model} setValue={setModel} placeholder={t("exampleType")}/> 
+
+      <Field label={t("modelYear")} value={constructionYear} setValue={setConstructionYear} type="number"/> 
+
+      <Field label={t("purchasePriceEuro")} value={purchasePrice} setValue={setPurchasePrice} type="number"/> 
+
+      <button style={styles.primaryButton} onClick={addScooter}>{t("saveScooter")}</button> 
+
+      <button style={styles.secondaryButton} onClick={()=>setShowScooterForm(false)}>{t("cancel")}</button> 
+
+    </div> 
+
+  } 
+
+</>} 
+
+</div></div>; 
     <div style={styles.header}><div><p style={styles.orange}>{statusText(selectedScooter.status,t).toUpperCase()}</p><h1 style={styles.title}>{selectedScooter.manufacturer} {selectedScooter.model}</h1><p style={styles.muted}>{t("modelYear")}: {selectedScooter.construction_year||t("notProvided")} · {t("active")}: <strong>{user}</strong></p></div><button style={styles.smallButton} onClick={returnToOverview}>{t("overview")}</button></div> 
 
   
