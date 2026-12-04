@@ -268,7 +268,23 @@ export default function App() {
   function startEditScooterTitle(){setEditManufacturer(selectedScooter.manufacturer||"");setEditModel(selectedScooter.model||"");setEditingScooterTitle(true);setError("");} 
   function cancelEditScooterTitle(){setEditingScooterTitle(false);setEditManufacturer("");setEditModel("");} 
   async function saveScooterTitle(){if(!editManufacturer.trim()||!editModel.trim())return setError(t("fillScooter"));const {data,error}=await supabase.from("scooters").update({manufacturer:editManufacturer.trim(),model:editModel.trim()}).eq("id",selectedScooter.id).select().single();if(error)return setError(error.message);setSelectedScooter(data);cancelEditScooterTitle();await loadScooters();} 
-  async function deleteScooter(){if(!verifyEditPin())return;const confirmed=window.confirm(`Roller "${selectedScooter.manufacturer} ${selectedScooter.model}" wirklich löschen? Zugehörige Aufgaben, Ausgaben und Fotos können ebenfalls betroffen sein.`);if(!confirmed)return;const {error}=await supabase.from("scooters").delete().eq("id",selectedScooter.id);if(error)return setError(error.message);returnToOverview();await refreshOverview();} 
+  async function deleteScooter(){ 
+    if(!verifyEditPin())return; 
+    const confirmed=window.confirm(`Roller "${selectedScooter.manufacturer} ${selectedScooter.model}" wirklich löschen? Aufgaben, Ausgaben und Foto-Einträge dieses Rollers werden ebenfalls gelöscht.`); 
+    if(!confirmed)return; 
+    setError(""); 
+    const scooterId=selectedScooter.id; 
+    const {error:photoError}=await supabase.from("scooter_photos").delete().eq("scooter_id",scooterId); 
+    if(photoError)return setError(`Fotos konnten nicht gelöscht werden: ${photoError.message}`); 
+    const {error:taskError}=await supabase.from("tasks").delete().eq("scooter_id",scooterId); 
+    if(taskError)return setError(`Aufgaben konnten nicht gelöscht werden: ${taskError.message}`); 
+    const {error:expenseError}=await supabase.from("expenses").delete().eq("scooter_id",scooterId); 
+    if(expenseError)return setError(`Ausgaben konnten nicht gelöscht werden: ${expenseError.message}`); 
+    const {error:scooterError}=await supabase.from("scooters").delete().eq("id",scooterId); 
+    if(scooterError)return setError(`Roller konnte nicht gelöscht werden: ${scooterError.message}`); 
+    setSelectedScooter(null);setTasks([]);setExpenses([]);setView("scooters"); 
+    await refreshOverview(); 
+  } 
  
   async function addTask(){if(!newTask.trim())return;const {error}=await supabase.from("tasks").insert({project_id:PROJECT_ID,scooter_id:selectedScooter.id,title:newTask.trim(),status:"open",assigned_to:assignedTo,created_by:user,task_language:language});if(error)return setError(error.message);setNewTask("");await Promise.all([loadTasks(selectedScooter.id),loadAllTasks()]);}  
  
