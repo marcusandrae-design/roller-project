@@ -270,20 +270,40 @@ export default function App() {
   async function saveScooterTitle(){if(!editManufacturer.trim()||!editModel.trim())return setError(t("fillScooter"));const {data,error}=await supabase.from("scooters").update({manufacturer:editManufacturer.trim(),model:editModel.trim()}).eq("id",selectedScooter.id).select().single();if(error)return setError(error.message);setSelectedScooter(data);cancelEditScooterTitle();await loadScooters();} 
   async function deleteScooter(){ 
     if(!verifyEditPin())return; 
-    const confirmed=window.confirm(`Roller "${selectedScooter.manufacturer} ${selectedScooter.model}" wirklich löschen? Aufgaben, Ausgaben und Foto-Einträge dieses Rollers werden ebenfalls gelöscht.`); 
+    const scooterId=selectedScooter.id; 
+    const scooterName=`${selectedScooter.manufacturer} ${selectedScooter.model}`; 
+    const confirmed=window.confirm(`Roller "${scooterName}" wirklich löschen?`); 
     if(!confirmed)return; 
     setError(""); 
-    const scooterId=selectedScooter.id; 
+ 
+    // Sofort aus der lokalen Oberfläche entfernen. Kein manueller Reload nötig. 
+    const previousScooters=scooters; 
+    setScooters(current=>current.filter(x=>x.id!==scooterId)); 
+    setCoverPhotos(current=>{const next={...current};delete next[scooterId];return next;}); 
+    setSelectedScooter(null); 
+    setTasks([]); 
+    setExpenses([]); 
+    setView("scooters"); 
+ 
     const {error:photoError}=await supabase.from("scooter_photos").delete().eq("scooter_id",scooterId); 
-    if(photoError)return setError(`Fotos konnten nicht gelöscht werden: ${photoError.message}`); 
+    if(photoError){setScooters(previousScooters);return setError(`Fotos konnten nicht gelöscht werden: ${photoError.message}`);} 
+ 
     const {error:taskError}=await supabase.from("tasks").delete().eq("scooter_id",scooterId); 
-    if(taskError)return setError(`Aufgaben konnten nicht gelöscht werden: ${taskError.message}`); 
+    if(taskError){setScooters(previousScooters);return setError(`Aufgaben konnten nicht gelöscht werden: ${taskError.message}`);} 
+ 
     const {error:expenseError}=await supabase.from("expenses").delete().eq("scooter_id",scooterId); 
-    if(expenseError)return setError(`Ausgaben konnten nicht gelöscht werden: ${expenseError.message}`); 
-    const {error:scooterError}=await supabase.from("scooters").delete().eq("id",scooterId); 
-    if(scooterError)return setError(`Roller konnte nicht gelöscht werden: ${scooterError.message}`); 
-    setSelectedScooter(null);setTasks([]);setExpenses([]);setView("scooters"); 
-    await refreshOverview(); 
+    if(expenseError){setScooters(previousScooters);return setError(`Ausgaben konnten nicht gelöscht werden: ${expenseError.message}`);} 
+ 
+    const {data:deletedRows,error:scooterError}=await supabase.from("scooters").delete().eq("id",scooterId).select("id"); 
+    if(scooterError){setScooters(previousScooters);return setError(`Roller konnte nicht gelöscht werden: ${scooterError.message}`);} 
+    if(!deletedRows||deletedRows.length===0){setScooters(previousScooters);return setError("Der Roller wurde von Supabase nicht gelöscht. Bitte die DELETE/RLS-Policy der Tabelle scooters prüfen.");} 
+ 
+    // Auch alle abgeleiteten lokalen Daten sofort bereinigen. 
+    setAllTasks(current=>current.filter(x=>x.scooter_id!==scooterId)); 
+    setAllExpenses(current=>current.filter(x=>x.scooter_id!==scooterId)); 
+ 
+    // Serverzustand im Hintergrund synchronisieren. Die UI ist bereits aktuell. 
+    await Promise.all([loadScooters(),loadAllTasks(),loadAllExpenses(),loadCashTransactions()]); 
   } 
  
   async function addTask(){if(!newTask.trim())return;const {error}=await supabase.from("tasks").insert({project_id:PROJECT_ID,scooter_id:selectedScooter.id,title:newTask.trim(),status:"open",assigned_to:assignedTo,created_by:user,task_language:language});if(error)return setError(error.message);setNewTask("");await Promise.all([loadTasks(selectedScooter.id),loadAllTasks()]);}  
