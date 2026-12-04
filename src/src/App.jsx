@@ -6,7 +6,8 @@ import PhotoManager from "./PhotoManager";
 
   
 
-const PROJECT_ID = "6cd27c11-e325-41d4-aa95-6175a3cde7bc"; 
+const PROJECT_ID = "6cd27c11-e325-41d4-aa95-6175a3cde7bc";
+const MARCUS_PIN = "3103"; 
 
 const supabase = createClient( 
 
@@ -26,7 +27,7 @@ const translations = {
 
     project:"ROLLER PROJECT", who:"Wer arbeitet gerade?", chooseDeviceUser:"Wähle den Benutzer dieses Geräts.", switchUser:"Wechseln", 
 
-    myScooters:"Meine Roller", revenue:"Umsatz", business:"Finanzen", dashboard:"Dashboard", timoStats:"Timos Statistik", completedTasks:"Aufgaben erledigt", completedScooters:"Roller fertiggestellt", languageTasks:"Tasks bearbeitet", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First profitable scooter", nextBadge:"Nächstes Ziel", active:"Aktiv", modelYear:"Baujahr", notProvided:"Nicht angegeben", 
+    myScooters:"Meine Roller", revenue:"Umsatz", business:"BWL", dashboard:"Dashboard", timoStats:"Timos Statistik", completedTasks:"Aufgaben erledigt", completedScooters:"Roller fertiggestellt", languageTasks:"Tasks bearbeitet", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First profitable scooter", nextBadge:"Nächstes Ziel", active:"Aktiv", modelYear:"Baujahr", notProvided:"Nicht angegeben", 
 
     purchase:"Ankauf", noScooter:"Noch kein Roller angelegt", addScooter:"+ Neuen Roller anlegen", newScooter:"Neuer Roller", 
 
@@ -74,7 +75,7 @@ const translations = {
 
     project:"SCOOTER PROJECT", who:"Who is working right now?", chooseDeviceUser:"Select the person using this device.", switchUser:"Switch", 
 
-    myScooters:"My Scooters", revenue:"Revenue", business:"Finances", dashboard:"Dashboard", timoStats:"Timo’s Stats", completedTasks:"Tasks Completed", completedScooters:"Scooters Completed", languageTasks:"Tasks Completed", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First Profitable Scooter", nextBadge:"Next Goal", active:"Active", modelYear:"Model Year", notProvided:"Not provided", 
+    myScooters:"My Scooters", revenue:"Revenue", business:"Business", dashboard:"Dashboard", timoStats:"Timo’s Stats", completedTasks:"Tasks Completed", completedScooters:"Scooters Completed", languageTasks:"Tasks Completed", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First Profitable Scooter", nextBadge:"Next Goal", active:"Active", modelYear:"Model Year", notProvided:"Not provided", 
 
     purchase:"Purchase", noScooter:"No scooter added yet", addScooter:"+ Add a New Scooter", newScooter:"New Scooter", manufacturer:"Manufacturer", 
 
@@ -122,7 +123,7 @@ const translations = {
 
     project:"PROJET SCOOTER", who:"Qui travaille maintenant ?", chooseDeviceUser:"Sélectionne la personne qui utilise cet appareil.", switchUser:"Changer", 
 
-    myScooters:"Mes scooters", revenue:"Chiffre d'affaires", business:"Finances", dashboard:"Tableau de bord", timoStats:"Statistiques de Timo", completedTasks:"Tâches terminées", completedScooters:"Scooters terminés", languageTasks:"Tâches réalisées", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First profitable scooter", nextBadge:"Prochain objectif", active:"Actif", modelYear:"Année", notProvided:"Non renseigné", 
+    myScooters:"Mes scooters", revenue:"Chiffre d'affaires", business:"Gestion", dashboard:"Tableau de bord", timoStats:"Statistiques de Timo", completedTasks:"Tâches terminées", completedScooters:"Scooters terminés", languageTasks:"Tâches réalisées", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First profitable scooter", nextBadge:"Prochain objectif", active:"Actif", modelYear:"Année", notProvided:"Non renseigné", 
 
     purchase:"Achat", noScooter:"Aucun scooter ajouté", addScooter:"+ Ajouter un scooter", newScooter:"Nouveau scooter", manufacturer:"Constructeur", 
 
@@ -174,10 +175,6 @@ const translations = {
 
 }; 
 
-const homeLabels={de:{home:"Übersicht",scootersCount:"Roller",finance:"Finanzen",invested:"Investiert",current:"Aktuell",nextTaskLabel:"Nächste Arbeit",assignedToLabel:"Zuständig",noCurrentScooter:"Noch kein aktueller Roller",noOpenTask:"Keine offene Arbeit",marginShort:"Marge"},en:{home:"Overview",scootersCount:"Scooters",finance:"Finances",invested:"Invested",current:"Current",nextTaskLabel:"Next Task",assignedToLabel:"Assigned to",noCurrentScooter:"No current scooter",noOpenTask:"No open task",marginShort:"Margin"},fr:{home:"Aperçu",scootersCount:"Scooters",finance:"Finances",invested:"Investi",current:"Actuel",nextTaskLabel:"Prochaine tâche",assignedToLabel:"Responsable",noCurrentScooter:"Aucun scooter actuel",noOpenTask:"Aucune tâche ouverte",marginShort:"Marge"}}; 
-
-const periodLabels={de:{period:"Zeitraum",year:"Jahr",quarter:"Quartal",month:"Monat",purchased:"Roller gekauft",sold:"Verkauft",revenue:"Umsatz",contribution:"Deckungsbeitrag",averageMargin:"Ø Marge",averageDays:"Ø Zeit bis Verkauf",averageContribution:"Ø Deckungsbeitrag/Roller",days:"Tage"},en:{period:"Period",year:"Year",quarter:"Quarter",month:"Month",purchased:"Scooters Purchased",sold:"Sold",revenue:"Revenue",contribution:"Contribution Margin",averageMargin:"Avg. Margin",averageDays:"Avg. Time to Sale",averageContribution:"Avg. Contribution Margin/Scooter",days:"Days"},fr:{period:"Période",year:"Année",quarter:"Trimestre",month:"Mois",purchased:"Scooters achetés",sold:"Vendus",revenue:"Chiffre d'affaires",contribution:"Marge contributive",averageMargin:"Marge moyenne",averageDays:"Délai moyen de vente",averageContribution:"Marge contributive moyenne/scooter",days:"Jours"}}; 
-
   
 
 export default function App() { 
@@ -186,19 +183,19 @@ export default function App() {
 
   const t=(key)=>translations[language][key]||translations.de[key]||key; 
 
-  const h=(key)=>homeLabels[language][key]||homeLabels.de[key]||key; 
-
-  const p=(key)=>periodLabels[language][key]||periodLabels.de[key]||key; 
-
   const [user,setUser]=useState(()=>localStorage.getItem("roller_user")||""); 
 
-  const [view,setView]=useState("home"); 
+  const [view,setView]=useState("scooters"); 
 
   const [scooters,setScooters]=useState([]); const [selectedScooter,setSelectedScooter]=useState(null); 
 
   const [tasks,setTasks]=useState([]); const [allTasks,setAllTasks]=useState([]); const [expenses,setExpenses]=useState([]); const [allExpenses,setAllExpenses]=useState([]); 
 
-  const [cashTransactions,setCashTransactions]=useState([]); 
+  const [cashTransactions,setCashTransactions]=useState([]);
+  const [editingCashId,setEditingCashId]=useState(null);
+  const [editCashAmount,setEditCashAmount]=useState("");
+  const [editCashDate,setEditCashDate]=useState(today());
+  const [editCashNote,setEditCashNote]=useState("");
 
   const [showScooterForm,setShowScooterForm]=useState(false); 
 
@@ -221,12 +218,6 @@ export default function App() {
   const [cashDate,setCashDate]=useState(today()); const [cashNote,setCashNote]=useState(""); 
 
   const [selectedMonth,setSelectedMonth]=useState(today().slice(0,7)); 
-
-  const [reportMode,setReportMode]=useState("year"); 
-
-  const [selectedYear,setSelectedYear]=useState(today().slice(0,4)); 
-
-  const [selectedQuarter,setSelectedQuarter]=useState("1"); 
 
   const [error,setError]=useState(""); const [loading,setLoading]=useState(false); 
 
@@ -262,11 +253,11 @@ export default function App() {
 
   
 
-  function chooseUser(name){localStorage.setItem("roller_user",name);setUser(name);setView("home");} 
+  function chooseUser(name){localStorage.setItem("roller_user",name);setUser(name);setView("scooters");} 
 
   function changeUser(){localStorage.removeItem("roller_user");setUser("");setSelectedScooter(null);setScooters([]);setTasks([]);setAllTasks([]);setExpenses([]);setAllExpenses([]);setCashTransactions([]);} 
 
-  function returnToOverview(){setSelectedScooter(null);setTasks([]);setExpenses([]);setView("home");setError("");} 
+  function returnToOverview(){setSelectedScooter(null);setTasks([]);setExpenses([]);setView("scooters");setError("");} 
 
   async function addScooter(){if(!manufacturer.trim()||!model.trim())return setError(t("fillScooter"));const {data,error}=await supabase.from("scooters").insert({owner_name:user,manufacturer:manufacturer.trim(),model:model.trim(),construction_year:constructionYear?parseInt(constructionYear,10):null,purchase_price:purchasePrice?parseFloat(purchasePrice.replace(",",".")):null,status:"in_progress"}).select().single();if(error)return setError(error.message);setManufacturer("");setModel("");setConstructionYear("");setPurchasePrice("");setShowScooterForm(false);await loadScooters();if(data)setSelectedScooter(data);} 
 
@@ -284,7 +275,11 @@ export default function App() {
 
   async function addCashTransaction(){const amount=parseFloat(String(cashAmount).replace(",","."));if(!cashDate||Number.isNaN(amount)||amount<=0)return setError(t("cashValidation"));const {error}=await supabase.from("cash_transactions").insert({owner_name:user,transaction_type:cashType,amount,transaction_date:cashDate,note:cashNote.trim()||null});if(error)return setError(error.message);setCashAmount("");setCashNote("");await loadCashTransactions();} 
 
-  async function deleteCashTransaction(id){const {error}=await supabase.from("cash_transactions").delete().eq("id",id);if(error)return setError(error.message);await loadCashTransactions();} 
+  function verifyMarcusPin(){if(user!=="Marcus"){setError("Nur Marcus darf Einlagen ändern oder löschen.");return false;}const pin=window.prompt("Bitte den 4-stelligen PIN eingeben:");if(pin===null)return false;if(pin!==MARCUS_PIN){setError("Falscher PIN. Die Änderung wurde nicht durchgeführt.");return false;}setError("");return true;}
+  function startEditCashTransaction(x){if(x.transaction_type!=="capital_in"||!verifyMarcusPin())return;setEditingCashId(x.id);setEditCashAmount(String(x.amount??""));setEditCashDate(x.transaction_date||today());setEditCashNote(x.note||"");}
+  function cancelEditCashTransaction(){setEditingCashId(null);setEditCashAmount("");setEditCashDate(today());setEditCashNote("");}
+  async function saveCashTransaction(id){const amount=parseFloat(String(editCashAmount).replace(",","."));if(!editCashDate||Number.isNaN(amount)||amount<=0)return setError(t("cashValidation"));const {error}=await supabase.from("cash_transactions").update({amount,transaction_date:editCashDate,note:editCashNote.trim()||null}).eq("id",id).eq("owner_name","Marcus").eq("transaction_type","capital_in");if(error)return setError(error.message);cancelEditCashTransaction();await loadCashTransactions();}
+  async function deleteCashTransaction(x){if(x.transaction_type==="capital_in"&&!verifyMarcusPin())return;const {error}=await supabase.from("cash_transactions").delete().eq("id",x.id);if(error)return setError(error.message);await loadCashTransactions();} 
 
   
 
@@ -308,23 +303,15 @@ export default function App() {
 
   const liquidity=capitalIn+finance.revenue-finance.purchases-finance.parts-finance.tools-privateWithdrawals; 
 
-  const matchesReportPeriod=(dateValue)=>{const value=String(dateValue||"");if(reportMode==="month")return value.startsWith(selectedMonth);if(reportMode==="year")return value.startsWith(selectedYear);const date=new Date(value);if(Number.isNaN(date.getTime()))return false;const quarter=Math.floor(date.getMonth()/3)+1;return String(date.getFullYear())===selectedYear&&String(quarter)===selectedQuarter;}; 
+  const monthScooters=scooters.filter(x=>(x.sale_date||"").startsWith(selectedMonth)); 
 
-  const reportPurchasedScooters=scooters.filter(x=>matchesReportPeriod(x.created_at)); 
+  const monthlyRevenue=monthScooters.reduce((s,x)=>s+Number(x.final_sale_price||0),0); 
 
-  const reportSoldScooters=scooters.filter(x=>matchesReportPeriod(x.sale_date)); 
+  const monthlyPurchases=scooters.filter(x=>(x.created_at||"").startsWith(selectedMonth)).reduce((s,x)=>s+Number(x.purchase_price||0),0); 
 
-  const reportRevenue=reportSoldScooters.reduce((sum,x)=>sum+Number(x.final_sale_price||0),0); 
+  const monthlyExpenses=allExpenses.filter(x=>(x.expense_date||"").startsWith(selectedMonth)).reduce((s,x)=>s+Number(x.amount||0),0); 
 
-  const reportContribution=reportSoldScooters.reduce((sum,scooter)=>{const parts=allExpenses.filter(x=>x.scooter_id===scooter.id&&x.category==="parts").reduce((partSum,x)=>partSum+Number(x.amount),0);return sum+Number(scooter.final_sale_price||0)-Number(scooter.purchase_price||0)-parts;},0); 
-
-  const reportAverageMargin=reportRevenue>0?reportContribution/reportRevenue*100:0; 
-
-  const reportAverageContribution=reportSoldScooters.length?reportContribution/reportSoldScooters.length:0; 
-
-  const reportSaleDays=reportSoldScooters.map(scooter=>{const start=new Date(scooter.created_at);const end=new Date(scooter.sale_date);return Math.max(0,Math.round((end-start)/86400000));}).filter(Number.isFinite); 
-
-  const reportAverageDays=reportSaleDays.length?Math.round(reportSaleDays.reduce((sum,days)=>sum+days,0)/reportSaleDays.length):0; 
+  const monthlyContribution=monthScooters.reduce((sum,scooter)=>{const parts=allExpenses.filter(x=>x.scooter_id===scooter.id&&x.category==="parts").reduce((s,x)=>s+Number(x.amount),0);return sum+Number(scooter.final_sale_price||0)-Number(scooter.purchase_price||0)-parts;},0); 
 
   const userCompletedTasks=allTasks.filter(x=>x.status==="done"&&x.completed_by===user).length; 
 
@@ -354,16 +341,6 @@ export default function App() {
 
   ].filter(Boolean); 
 
-  const scooterTaskStats=useMemo(()=>{const map={};scooters.forEach(scooter=>{const scooterTasks=allTasks.filter(task=>task.scooter_id===scooter.id);const done=scooterTasks.filter(task=>task.status==="done").length;map[scooter.id]={total:scooterTasks.length,done,progress:scooterTasks.length?Math.round(done/scooterTasks.length*100):0,nextTask:scooterTasks.find(task=>task.status==="in_progress")||scooterTasks.find(task=>task.status==="open")||null};});return map;},[scooters,allTasks]); 
-
-  const currentScooter=scooters.find(scooter=>scooter.status==="in_progress")||scooters.find(scooter=>scooter.status==="ready")||scooters[0]||null; 
-
-  const currentScooterStats=currentScooter?(scooterTaskStats[currentScooter.id]||{total:0,done:0,progress:0,nextTask:null}):null; 
-
-  const totalInvested=finance.purchases+finance.parts+finance.tools; 
-
-  const overallMargin=finance.revenue>0?finance.profit/finance.revenue*100:0; 
-
   
 
   if(!user)return <div style={styles.page}><div style={styles.selectionCard}><div style={styles.logo}>🔧</div><p style={styles.orange}>{t("project")}</p><h1>{t("who")}</h1><p style={styles.muted}>{t("chooseDeviceUser")}</p><LanguageButtons language={language} changeLanguage={changeLanguage}/><button style={styles.primaryButton} onClick={()=>chooseUser("Marcus")}>Marcus</button><button style={styles.secondaryButton} onClick={()=>chooseUser("Timo")}>Timo</button></div></div>; 
@@ -372,17 +349,15 @@ export default function App() {
 
   if(!selectedScooter)return <div style={styles.page}><div style={styles.container}> 
 
-    <div style={styles.header}><div><p style={styles.orange}>{t("project")}</p><h1 style={styles.title}>{view==="home"?h("home"):view==="scooters"?t("myScooters"):view==="finance"?t("revenue"):view==="business"?h("finance"):t("dashboard")}</h1><p style={styles.muted}>{t("active")}: <strong>{user}</strong></p></div><div style={styles.headerActions}><LanguageButtons compact language={language} changeLanguage={changeLanguage}/><button style={styles.smallButton} onClick={changeUser}>{t("switchUser")}</button></div></div> 
+    <div style={styles.header}><div><p style={styles.orange}>{t("project")}</p><h1 style={styles.title}>{view==="scooters"?t("myScooters"):view==="finance"?t("revenue"):view==="business"?t("business"):t("dashboard")}</h1><p style={styles.muted}>{t("active")}: <strong>{user}</strong></p></div><div style={styles.headerActions}><LanguageButtons compact language={language} changeLanguage={changeLanguage}/><button style={styles.smallButton} onClick={changeUser}>{t("switchUser")}</button></div></div> 
 
-    <div style={styles.nav}><Nav active={view==="scooters"} onClick={()=>setView("scooters")}>🛵 {t("myScooters")}</Nav><Nav active={view==="finance"} onClick={()=>setView("finance")}>💶 {t("revenue")}</Nav><Nav active={view==="business"} onClick={()=>setView("business")}>📊 {h("finance")}</Nav><Nav active={view==="dashboard"} onClick={()=>setView("dashboard")}>🏆 {t("dashboard")}</Nav></div> 
+    <div style={styles.nav}><Nav active={view==="scooters"} onClick={()=>setView("scooters")}>🛵 {t("myScooters")}</Nav><Nav active={view==="finance"} onClick={()=>setView("finance")}>💶 {t("revenue")}</Nav><Nav active={view==="business"} onClick={()=>setView("business")}>📊 {t("business")}</Nav><Nav active={view==="dashboard"} onClick={()=>setView("dashboard")}>🏆 {t("dashboard")}</Nav></div> 
 
     {error&&<div style={styles.error}>{error}</div>} 
 
-    {view==="home"&&<><div style={styles.homeSection}><div style={styles.homeSectionTitle}>{scooters.length} {h("scootersCount")}</div><div style={styles.homeStatusGrid}><HomeMetric value={scooters.filter(x=>x.status==="in_progress").length} label={t("inProgress")}/><HomeMetric value={scooters.filter(x=>x.status==="ready").length} label={t("ready")}/><HomeMetric value={scooters.filter(x=>x.status==="sold").length} label={t("sold")}/></div></div><div style={styles.homeSection}><div style={styles.homeSectionTitle}>💶 {h("finance")}</div><FinanceRow label={t("revenue")} value={money(finance.revenue)}/><FinanceRow label={h("invested")} value={money(totalInvested)}/><FinanceRow label={t("profitLoss")} value={money(finance.profit)} emphasize/><FinanceRow label={h("marginShort")} value={`${overallMargin.toFixed(1)} %`}/></div><div style={styles.homeSection}><div style={styles.homeSectionTitle}>🛵 {h("current")}</div>{currentScooter?<button style={styles.currentScooterCard} onClick={()=>setSelectedScooter(currentScooter)}><div style={styles.currentScooterHeader}>{coverPhotos[currentScooter.id]?<img src={coverPhotos[currentScooter.id]} alt={`${currentScooter.manufacturer} ${currentScooter.model}`} style={styles.currentScooterImage}/>:<div style={styles.currentScooterEmoji}>🛵</div>}<div style={styles.currentScooterInfo}><strong style={styles.currentScooterTitle}>{currentScooter.manufacturer} {currentScooter.model}</strong><div style={styles.homeProgressValue}>{currentScooterStats.progress}%</div></div></div><div style={styles.homeProgressBackground}><div style={{...styles.homeProgressBar,width:`${currentScooterStats.progress}%`}}/></div><div style={styles.currentTaskBox}><div><span style={styles.currentTaskLabel}>{h("nextTaskLabel")}:</span> <strong>{currentScooterStats.nextTask?.title||h("noOpenTask")}</strong></div>{currentScooterStats.nextTask&&<div style={styles.currentTaskAssignee}>{h("assignedToLabel")}: {currentScooterStats.nextTask.assigned_to}</div>}</div></button>:<div style={styles.emptyCard}>{h("noCurrentScooter")}</div>}</div></>} 
-
     {view==="finance"&&<><div style={styles.financeHero}><div style={styles.small}>{t("currentProfit")}</div><div style={{...styles.bigMoney,color:finance.profit>=0?"#22c55e":"#ef4444"}}>{money(finance.profit)}</div></div><div style={styles.card}><FinanceRow label={t("partsExpenses")} value={money(finance.parts)}/><FinanceRow label={t("toolsExpenses")} value={money(finance.tools)}/><FinanceRow label={t("scooterPurchases")} value={money(finance.purchases)}/><FinanceRow label={t("scooterRevenue")} value={money(finance.revenue)} emphasize/></div><div style={styles.statsGrid}><Stat label={t("inProgress")} value={scooters.filter(x=>x.status==="in_progress").length}/><Stat label={t("ready")} value={scooters.filter(x=>x.status==="ready").length}/><Stat label={t("sold")} value={scooters.filter(x=>x.status==="sold").length}/></div></>} 
 
-    {view==="business"&&<><div style={styles.card}><h2>{t("liquidity")}</h2><FinanceRow label={t("capitalIn")} value={money(capitalIn)}/><FinanceRow label={t("revenue")} value={money(finance.revenue)}/><FinanceRow label={t("operatingOutflows")} value={money(finance.purchases+finance.parts+finance.tools)}/><FinanceRow label={t("privateWithdrawals")} value={money(privateWithdrawals)}/><FinanceRow label={t("availableCash")} value={money(liquidity)} emphasize/></div><div style={styles.card}><h2>{t("capitalAndWithdrawals")}</h2><select style={styles.input} value={cashType} onChange={e=>setCashType(e.target.value)}><option value="capital_in">{t("capitalIn")}</option><option value="private_withdrawal">{t("privateWithdrawal")}</option></select><Field label={t("amountEuro")} value={cashAmount} setValue={setCashAmount} type="number"/><Field label={t("date")} value={cashDate} setValue={setCashDate} type="date"/><Field label={t("note")} value={cashNote} setValue={setCashNote}/><button style={styles.primaryButton} onClick={addCashTransaction}>{t("saveEntry")}</button></div><div style={styles.card}><h2>{p("period")}</h2><div style={styles.reportModeGrid}><button style={reportMode==="year"?styles.reportModeActive:styles.reportModeButton} onClick={()=>setReportMode("year")}>{p("year")}</button><button style={reportMode==="quarter"?styles.reportModeActive:styles.reportModeButton} onClick={()=>setReportMode("quarter")}>{p("quarter")}</button><button style={reportMode==="month"?styles.reportModeActive:styles.reportModeButton} onClick={()=>setReportMode("month")}>{p("month")}</button></div>{reportMode==="month"?<Field label={p("month")} value={selectedMonth} setValue={setSelectedMonth} type="month"/>:<><label style={styles.label}>{p("year")}</label><input style={styles.input} type="number" min="2000" max="2100" value={selectedYear} onChange={e=>setSelectedYear(e.target.value.slice(0,4))}/>{reportMode==="quarter"&&<><label style={styles.label}>{p("quarter")}</label><select style={styles.input} value={selectedQuarter} onChange={e=>setSelectedQuarter(e.target.value)}><option value="1">Q1</option><option value="2">Q2</option><option value="3">Q3</option><option value="4">Q4</option></select></>}</>}<div style={styles.reportGrid}><ReportMetric label={p("purchased")} value={String(reportPurchasedScooters.length)}/><ReportMetric label={p("sold")} value={String(reportSoldScooters.length)}/><ReportMetric label={p("revenue")} value={money(reportRevenue)}/><ReportMetric label={p("contribution")} value={money(reportContribution)} highlight/><ReportMetric label={p("averageMargin")} value={`${reportAverageMargin.toFixed(1)} %`}/><ReportMetric label={p("averageDays")} value={`${reportAverageDays} ${p("days")}`}/><ReportMetric label={p("averageContribution")} value={money(reportAverageContribution)}/></div></div><div style={styles.expenseList}>{cashTransactions.length===0&&<div style={styles.emptyCard}>{t("noEntries")}</div>}{cashTransactions.map(x=><div key={x.id} style={styles.expenseRow}><div><strong>{x.transaction_type==="capital_in"?t("capitalIn"):t("privateWithdrawal")}</strong><div style={styles.small}>{x.transaction_date}{x.note?` · ${x.note}`:""}</div></div><div style={styles.expenseRight}><strong>{x.transaction_type==="capital_in"?"+":"−"}{money(x.amount)}</strong><button style={styles.deleteButton} onClick={()=>deleteCashTransaction(x.id)}>{t("delete")}</button></div></div>)}</div></>} 
+    {view==="business"&&<><div style={styles.card}><h2>{t("liquidity")}</h2><FinanceRow label={t("capitalIn")} value={money(capitalIn)}/><FinanceRow label={t("revenue")} value={money(finance.revenue)}/><FinanceRow label={t("operatingOutflows")} value={money(finance.purchases+finance.parts+finance.tools)}/><FinanceRow label={t("privateWithdrawals")} value={money(privateWithdrawals)}/><FinanceRow label={t("availableCash")} value={money(liquidity)} emphasize/></div><div style={styles.card}><h2>{t("capitalAndWithdrawals")}</h2><select style={styles.input} value={cashType} onChange={e=>setCashType(e.target.value)}><option value="capital_in">{t("capitalIn")}</option><option value="private_withdrawal">{t("privateWithdrawal")}</option></select><Field label={t("amountEuro")} value={cashAmount} setValue={setCashAmount} type="number"/><Field label={t("date")} value={cashDate} setValue={setCashDate} type="date"/><Field label={t("note")} value={cashNote} setValue={setCashNote}/><button style={styles.primaryButton} onClick={addCashTransaction}>{t("saveEntry")}</button></div><div style={styles.card}><h2>{t("monthlyReport")}</h2><Field label={t("month")} value={selectedMonth} setValue={setSelectedMonth} type="month"/><FinanceRow label={t("monthlyRevenue")} value={money(monthlyRevenue)}/><FinanceRow label={t("monthlyPurchases")} value={money(monthlyPurchases)}/><FinanceRow label={t("monthlyExpenses")} value={money(monthlyExpenses)}/><FinanceRow label={t("monthlyContribution")} value={money(monthlyContribution)} emphasize/><FinanceRow label={t("scootersSold")} value={String(monthScooters.length)}/></div><div style={styles.expenseList}>{cashTransactions.length===0&&<div style={styles.emptyCard}>{t("noEntries")}</div>}{cashTransactions.map(x=><div key={x.id} style={styles.expenseRow}>{editingCashId===x.id?<div style={{width:"100%"}}><strong>{t("capitalIn")} bearbeiten</strong><Field label={t("amountEuro")} value={editCashAmount} setValue={setEditCashAmount} type="number"/><Field label={t("date")} value={editCashDate} setValue={setEditCashDate} type="date"/><Field label={t("note")} value={editCashNote} setValue={setEditCashNote}/><button style={styles.primaryButton} onClick={()=>saveCashTransaction(x.id)}>Speichern</button><button style={styles.secondaryButton} onClick={cancelEditCashTransaction}>{t("cancel")}</button></div>:<><div><strong>{x.transaction_type==="capital_in"?t("capitalIn"):t("privateWithdrawal")}</strong><div style={styles.small}>{x.transaction_date}{x.note?` · ${x.note}`:""}</div></div><div style={styles.expenseRight}><strong>{x.transaction_type==="capital_in"?"+":"−"}{money(x.amount)}</strong>{user==="Marcus"&&x.transaction_type==="capital_in"&&<button style={{...styles.deleteButton,color:"#fb923c",fontWeight:700}} onClick={()=>startEditCashTransaction(x)}>Bearbeiten</button>}<button style={styles.deleteButton} onClick={()=>deleteCashTransaction(x)}>{t("delete")}</button></div></>}</div>)}</div></>} 
 
     {view==="dashboard"&&<><div style={styles.dashboardHero}><div><div style={styles.small}>{t("timoStats")}</div><div style={styles.dashboardName}>{user}</div></div><div style={styles.dashboardRevenue}>💰 {money(userRevenue)}</div></div><div style={styles.dashboardGrid}><DashboardStat icon="🔧" value={userCompletedTasks} label={t("completedTasks")}/><DashboardStat icon="🛵" value={userCompletedScooters} label={t("completedScooters")}/><DashboardStat icon="🇺🇸" value={userEnglishTasks} label={`EN ${t("languageTasks")}`}/><DashboardStat icon="🇫🇷" value={userFrenchTasks} label={`FR ${t("languageTasks")}`}/></div><div style={styles.card}><h2>🏅 {t("badges")}</h2><div style={styles.badgeGrid}>{earnedBadges.length?earnedBadges.map((badge,i)=><div key={i} style={styles.badge}><span style={styles.badgeIcon}>{badge.icon}</span><strong>{badge.label}</strong></div>):<div style={styles.muted}>{t("nextBadge")}: 🔧 {t("mechanic1")}</div>}</div></div><div style={styles.card}><div style={styles.small}>{t("nextBadge")}</div><div style={styles.goalRow}><span>🔧 {t("mechanic2")}</span><strong>{Math.min(userCompletedTasks,15)} / 15</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userCompletedTasks/15*100)}%`}}/></div><div style={styles.goalRow}><span>🇫🇷 {t("frenchMechanic")}</span><strong>{Math.min(userFrenchTasks,5)} / 5</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userFrenchTasks/5*100)}%`}}/></div></div><p style={styles.dashboardNote}>ℹ️ Sprachstatistiken zählen Aufgaben, die ab diesem Update auf EN oder FR erledigt und dabei von {user} abgeschlossen wurden.</p></>} 
 
@@ -430,13 +405,9 @@ function LanguageButtons({language,changeLanguage,compact=false}){return <div st
 
 function Nav({active,onClick,children}){return <button style={active?styles.navActive:styles.navButton} onClick={onClick}>{children}</button>} 
 
-function ReportMetric({label,value,highlight=false}){return <div style={{...styles.reportMetric,...(highlight?styles.reportMetricHighlight:{})}}><div style={styles.small}>{label}</div><strong style={styles.reportMetricValue}>{value}</strong></div>} 
-
 function Field({label,value,setValue,type="text",placeholder=""}){return <><label style={styles.label}>{label}</label><input style={styles.input} type={type} value={value} onChange={e=>setValue(e.target.value)} placeholder={placeholder}/></>} 
 
 function FinanceRow({label,value,emphasize=false}){return <div style={{...styles.financeRow,...(emphasize?styles.financeEmphasis:{})}}><span>{label}</span><strong>{value}</strong></div>} 
-
-function HomeMetric({value,label}){return <div style={styles.homeMetric}><div style={styles.homeMetricValue}>{value}</div><div style={styles.small}>{label}</div></div>} 
 
 function DashboardStat({icon,value,label}){return <div style={styles.dashboardStat}><div style={styles.dashboardStatIcon}>{icon}</div><div style={styles.dashboardStatValue}>{value}</div><div style={styles.small}>{label}</div></div>} 
 
@@ -456,50 +427,3 @@ const styles={
 
 styles.scooterCover={width:72,height:72,objectFit:"cover",borderRadius:14,flexShrink:0}; 
 
-styles.homeSection={background:"#151c27",border:"1px solid #293548",borderRadius:22,padding:18,marginBottom:16}; 
-
-styles.homeSectionTitle={fontSize:18,fontWeight:800,marginBottom:14}; 
-
-styles.homeStatusGrid={display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8}; 
-
-styles.homeMetric={background:"#1d2735",borderRadius:14,padding:12,textAlign:"center"}; 
-
-styles.homeMetricValue={fontSize:28,fontWeight:800,color:"#f97316"}; 
-
-styles.currentScooterCard={width:"100%",border:0,background:"transparent",color:"white",padding:0,textAlign:"left",cursor:"pointer"}; 
-
-styles.currentScooterHeader={display:"flex",alignItems:"center",gap:14}; 
-
-styles.currentScooterImage={width:72,height:72,objectFit:"cover",borderRadius:14,flexShrink:0}; 
-
-styles.currentScooterEmoji={width:72,height:72,display:"grid",placeItems:"center",background:"#1d2735",borderRadius:14,fontSize:34,flexShrink:0}; 
-
-styles.currentScooterInfo={flex:1}; 
-
-styles.currentScooterTitle={fontSize:19}; 
-
-styles.homeProgressValue={fontSize:28,fontWeight:800,color:"#f97316",marginTop:6}; 
-
-styles.homeProgressBackground={height:10,background:"#293548",borderRadius:99,overflow:"hidden",margin:"14px 0"}; 
-
-styles.homeProgressBar={height:"100%",background:"#f97316",borderRadius:99}; 
-
-styles.currentTaskBox={background:"#1d2735",borderRadius:14,padding:13}; 
-
-styles.currentTaskLabel={color:"#94a3b8"}; 
-
-styles.currentTaskAssignee={color:"#94a3b8",fontSize:12,marginTop:6}; 
-
-styles.reportModeGrid={display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:8,marginBottom:14}; 
-
-styles.reportModeButton={border:"1px solid #293548",borderRadius:12,padding:11,background:"#1d2735",color:"white",fontWeight:700,cursor:"pointer"}; 
-
-styles.reportModeActive={border:"1px solid #f97316",borderRadius:12,padding:11,background:"#f97316",color:"#111827",fontWeight:800,cursor:"pointer"}; 
-
-styles.reportGrid={display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:10,marginTop:8}; 
-
-styles.reportMetric={background:"#1d2735",border:"1px solid #293548",borderRadius:14,padding:13}; 
-
-styles.reportMetricHighlight={border:"1px solid #22c55e",background:"#12251a"}; 
-
-styles.reportMetricValue={display:"block",fontSize:19,marginTop:5}; 
