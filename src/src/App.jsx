@@ -222,7 +222,10 @@ export default function App() {
  
   const [error,setError]=useState(""); const [loading,setLoading]=useState(false);  
  
-  const [coverPhotos,setCoverPhotos]=useState({});  
+  const [coverPhotos,setCoverPhotos]=useState({}); 
+  const [editingScooterTitle,setEditingScooterTitle]=useState(false); 
+  const [editManufacturer,setEditManufacturer]=useState(""); 
+  const [editModel,setEditModel]=useState("");  
  
    
  
@@ -261,6 +264,11 @@ export default function App() {
   function returnToOverview(){setSelectedScooter(null);setTasks([]);setExpenses([]);setView("scooters");setError("");}  
  
   async function addScooter(){if(!manufacturer.trim()||!model.trim())return setError(t("fillScooter"));const {data,error}=await supabase.from("scooters").insert({owner_name:user,manufacturer:manufacturer.trim(),model:model.trim(),construction_year:constructionYear?parseInt(constructionYear,10):null,purchase_price:purchasePrice?parseFloat(purchasePrice.replace(",",".")):null,status:"in_progress"}).select().single();if(error)return setError(error.message);setManufacturer("");setModel("");setConstructionYear("");setPurchasePrice("");setShowScooterForm(false);await loadScooters();if(data)setSelectedScooter(data);}  
+ 
+  function startEditScooterTitle(){setEditManufacturer(selectedScooter.manufacturer||"");setEditModel(selectedScooter.model||"");setEditingScooterTitle(true);setError("");} 
+  function cancelEditScooterTitle(){setEditingScooterTitle(false);setEditManufacturer("");setEditModel("");} 
+  async function saveScooterTitle(){if(!editManufacturer.trim()||!editModel.trim())return setError(t("fillScooter"));const {data,error}=await supabase.from("scooters").update({manufacturer:editManufacturer.trim(),model:editModel.trim()}).eq("id",selectedScooter.id).select().single();if(error)return setError(error.message);setSelectedScooter(data);cancelEditScooterTitle();await loadScooters();} 
+  async function deleteScooter(){if(!verifyEditPin())return;const confirmed=window.confirm(`Roller "${selectedScooter.manufacturer} ${selectedScooter.model}" wirklich löschen? Zugehörige Aufgaben, Ausgaben und Fotos können ebenfalls betroffen sein.`);if(!confirmed)return;const {error}=await supabase.from("scooters").delete().eq("id",selectedScooter.id);if(error)return setError(error.message);returnToOverview();await refreshOverview();} 
  
   async function addTask(){if(!newTask.trim())return;const {error}=await supabase.from("tasks").insert({project_id:PROJECT_ID,scooter_id:selectedScooter.id,title:newTask.trim(),status:"open",assigned_to:assignedTo,created_by:user,task_language:language});if(error)return setError(error.message);setNewTask("");await Promise.all([loadTasks(selectedScooter.id),loadAllTasks()]);}  
  
@@ -370,7 +378,7 @@ export default function App() {
  
   return <div style={styles.page}><div style={styles.container}>  
  
-    <div style={styles.header}><div><p style={styles.orange}>{statusText(selectedScooter.status,t).toUpperCase()}</p><h1 style={styles.title}>{selectedScooter.manufacturer} {selectedScooter.model}</h1><p style={styles.muted}>{t("modelYear")}: {selectedScooter.construction_year||t("notProvided")} · Eigentümer: <strong>{selectedScooter.owner_name}</strong> · {t("active")}: <strong>{user}</strong></p></div><button style={styles.smallButton} onClick={returnToOverview}>{t("overview")}</button></div>  
+    <div style={styles.header}><div><p style={styles.orange}>{statusText(selectedScooter.status,t).toUpperCase()}</p>{editingScooterTitle?<div style={styles.card}><Field label={t("manufacturer")} value={editManufacturer} setValue={setEditManufacturer}/><Field label={t("type")} value={editModel} setValue={setEditModel}/><button style={styles.primaryButton} onClick={saveScooterTitle}>Titel speichern</button><button style={styles.secondaryButton} onClick={cancelEditScooterTitle}>{t("cancel")}</button></div>:<><h1 style={styles.title}>{selectedScooter.manufacturer} {selectedScooter.model}</h1><button style={{...styles.smallButton,marginTop:10}} onClick={startEditScooterTitle}>✏️ Titel bearbeiten</button></>}<p style={styles.muted}>{t("modelYear")}: {selectedScooter.construction_year||t("notProvided")} · Eigentümer: <strong>{selectedScooter.owner_name}</strong> · {t("active")}: <strong>{user}</strong></p></div><div><button style={styles.smallButton} onClick={returnToOverview}>{t("overview")}</button><button style={{...styles.smallButton,display:"block",marginTop:10,color:"#fca5a5",borderColor:"#7f1d1d"}} onClick={deleteScooter}>🗑️ Roller löschen</button></div></div>  
  
     {error&&<div style={styles.error}>{error}</div>}  
  
