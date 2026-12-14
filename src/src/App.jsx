@@ -28,7 +28,7 @@ const translations = {
  
     project:"ROLLER PROJECT", who:"Wer arbeitet gerade?", chooseDeviceUser:"Wähle den Benutzer dieses Geräts.", switchUser:"Wechseln",  
  
-    myScooters:"Unsere Roller", revenue:"Umsatz", business:"BWL", dashboard:"Dashboard", timoStats:"Timos Statistik", completedTasks:"Aufgaben erledigt", completedScooters:"Roller fertiggestellt", languageTasks:"Tasks bearbeitet", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First profitable scooter", nextBadge:"Nächstes Ziel", active:"Aktiv", modelYear:"Baujahr", notProvided:"Nicht angegeben",  
+    myScooters:"Meine Roller", revenue:"Umsatz", business:"BWL", dashboard:"Dashboard", timoStats:"Timos Statistik", completedTasks:"Aufgaben erledigt", completedScooters:"Roller fertiggestellt", languageTasks:"Tasks bearbeitet", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First profitable scooter", nextBadge:"Nächstes Ziel", active:"Aktiv", modelYear:"Baujahr", notProvided:"Nicht angegeben",  
  
     purchase:"Ankauf", noScooter:"Noch kein Roller angelegt", addScooter:"+ Neuen Roller anlegen", newScooter:"Neuer Roller",  
  
@@ -76,7 +76,7 @@ const translations = {
  
     project:"SCOOTER PROJECT", who:"Who is working right now?", chooseDeviceUser:"Select the person using this device.", switchUser:"Switch",  
  
-    myScooters:"Our Scooters", revenue:"Revenue", business:"Business", dashboard:"Dashboard", timoStats:"Timo’s Stats", completedTasks:"Tasks Completed", completedScooters:"Scooters Completed", languageTasks:"Tasks Completed", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First Profitable Scooter", nextBadge:"Next Goal", active:"Active", modelYear:"Model Year", notProvided:"Not provided",  
+    myScooters:"My Scooters", revenue:"Revenue", business:"Business", dashboard:"Dashboard", timoStats:"Timo’s Stats", completedTasks:"Tasks Completed", completedScooters:"Scooters Completed", languageTasks:"Tasks Completed", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First Profitable Scooter", nextBadge:"Next Goal", active:"Active", modelYear:"Model Year", notProvided:"Not provided",  
  
     purchase:"Purchase", noScooter:"No scooter added yet", addScooter:"+ Add a New Scooter", newScooter:"New Scooter", manufacturer:"Manufacturer",  
  
@@ -124,7 +124,7 @@ const translations = {
  
     project:"PROJET SCOOTER", who:"Qui travaille maintenant ?", chooseDeviceUser:"Sélectionne la personne qui utilise cet appareil.", switchUser:"Changer",  
  
-    myScooters:"Nos scooters", revenue:"Chiffre d'affaires", business:"Gestion", dashboard:"Tableau de bord", timoStats:"Statistiques de Timo", completedTasks:"Tâches terminées", completedScooters:"Scooters terminés", languageTasks:"Tâches réalisées", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First profitable scooter", nextBadge:"Prochain objectif", active:"Actif", modelYear:"Année", notProvided:"Non renseigné",  
+    myScooters:"Mes scooters", revenue:"Chiffre d'affaires", business:"Gestion", dashboard:"Tableau de bord", timoStats:"Statistiques de Timo", completedTasks:"Tâches terminées", completedScooters:"Scooters terminés", languageTasks:"Tâches réalisées", badges:"Badges", mechanic1:"Mechanic Level 1", mechanic2:"Mechanic Level 2", firstSale:"First Sale", frenchMechanic:"Mécanicien", englishMechanic:"English Wrench", profitableScooter:"First profitable scooter", nextBadge:"Prochain objectif", active:"Actif", modelYear:"Année", notProvided:"Non renseigné",  
  
     purchase:"Achat", noScooter:"Aucun scooter ajouté", addScooter:"+ Ajouter un scooter", newScooter:"Nouveau scooter", manufacturer:"Constructeur",  
  
@@ -225,7 +225,9 @@ export default function App() {
   const [coverPhotos,setCoverPhotos]=useState({}); 
   const [editingScooterTitle,setEditingScooterTitle]=useState(false); 
   const [editManufacturer,setEditManufacturer]=useState(""); 
-  const [editModel,setEditModel]=useState("");  
+  const [editModel,setEditModel]=useState("");
+  const [editingPurchasePrice,setEditingPurchasePrice]=useState(false);
+  const [editPurchasePrice,setEditPurchasePrice]=useState("");  
  
    
  
@@ -257,17 +259,56 @@ export default function App() {
  
    
  
+  const parseEuroAmount=(raw)=>{
+    let value=String(raw??"").trim().replace(/\s/g, "").replace(/€/g, "");
+    if(!value || !/^[0-9.,]+$/.test(value))return null;
+    const comma=value.lastIndexOf(","), dot=value.lastIndexOf(".");
+    if(comma>=0 && dot>=0){
+      const decimal=comma>dot?",":".";
+      const thousands=decimal===","?".":",";
+      value=value.split(thousands).join("").replace(decimal,".");
+    }else if(comma>=0){
+      value=value.replace(/,/g,".");
+    }else if((value.match(/\./g)||[]).length===1 && /^\d{1,3}\.\d{3}$/.test(value)){
+      value=value.replace(".","");
+    }else if((value.match(/\./g)||[]).length>1){
+      if(!/^\d{1,3}(\.\d{3})+$/.test(value))return null;
+      value=value.replace(/\./g,"");
+    }
+    if(!/^\d+(\.\d{1,2})?$/.test(value))return null;
+    const amount=Number(value);
+    return Number.isFinite(amount)&&amount>=0&&amount<=9999?amount:null;
+  };
+  const validEuroMessage="Bitte einen Betrag zwischen 0 und 9.999,00 € mit höchstens zwei Nachkommastellen eingeben.";
   function chooseUser(name){localStorage.setItem("roller_user",name);setUser(name);setView("scooters");}  
  
   function changeUser(){localStorage.removeItem("roller_user");setUser("");setSelectedScooter(null);setScooters([]);setTasks([]);setAllTasks([]);setExpenses([]);setAllExpenses([]);setCashTransactions([]);}  
  
   function returnToOverview(){setSelectedScooter(null);setTasks([]);setExpenses([]);setView("scooters");setError("");}  
  
-  async function addScooter(){if(!manufacturer.trim()||!model.trim())return setError(t("fillScooter"));const {data,error}=await supabase.from("scooters").insert({owner_name:user,manufacturer:manufacturer.trim(),model:model.trim(),construction_year:constructionYear?parseInt(constructionYear,10):null,purchase_price:purchasePrice?parseFloat(purchasePrice.replace(",",".")):null,status:"in_progress"}).select().single();if(error)return setError(error.message);setManufacturer("");setModel("");setConstructionYear("");setPurchasePrice("");setShowScooterForm(false);await loadScooters();if(data)setSelectedScooter(data);}  
+  async function addScooter(){if(!manufacturer.trim()||!model.trim())return setError(t("fillScooter"));if(purchasePrice.trim()&&parseEuroAmount(purchasePrice)===null)return setError(validEuroMessage);const {data,error}=await supabase.from("scooters").insert({owner_name:user,manufacturer:manufacturer.trim(),model:model.trim(),construction_year:constructionYear?parseInt(constructionYear,10):null,purchase_price:purchasePrice.trim()?parseEuroAmount(purchasePrice):null,status:"in_progress"}).select().single();if(error)return setError(error.message);setManufacturer("");setModel("");setConstructionYear("");setPurchasePrice("");setShowScooterForm(false);await loadScooters();if(data)setSelectedScooter(data);}  
  
   function startEditScooterTitle(){setEditManufacturer(selectedScooter.manufacturer||"");setEditModel(selectedScooter.model||"");setEditingScooterTitle(true);setError("");} 
   function cancelEditScooterTitle(){setEditingScooterTitle(false);setEditManufacturer("");setEditModel("");} 
   async function saveScooterTitle(){if(!editManufacturer.trim()||!editModel.trim())return setError(t("fillScooter"));const {data,error}=await supabase.from("scooters").update({manufacturer:editManufacturer.trim(),model:editModel.trim()}).eq("id",selectedScooter.id).select().single();if(error)return setError(error.message);setSelectedScooter(data);cancelEditScooterTitle();await loadScooters();} 
+  function startEditPurchasePrice(){
+    if(!verifyEditPin())return;
+    setEditPurchasePrice(String(selectedScooter.purchase_price??"0"));
+    setEditingPurchasePrice(true);
+    setError("");
+  }
+  function cancelEditPurchasePrice(){setEditingPurchasePrice(false);setEditPurchasePrice("");}
+  async function savePurchasePrice(){
+    const amount=parseEuroAmount(editPurchasePrice);
+    if(amount===null)return setError(validEuroMessage);
+    const {data,error}=await supabase.from("scooters").update({purchase_price:amount}).eq("id",selectedScooter.id).select().single();
+    if(error)return setError(error.message);
+    setSelectedScooter(data);
+    setScooters(current=>current.map(x=>x.id===data.id?data:x));
+    cancelEditPurchasePrice();
+    setError("");
+    await loadScooters();
+  }
   async function deleteScooter(){ 
     if(!verifyEditPin())return; 
     const scooterId=selectedScooter.id; 
@@ -310,20 +351,20 @@ export default function App() {
  
   async function changeStatus(task){const next=task.status==="open"?"in_progress":task.status==="in_progress"?"done":"open";const {error}=await supabase.from("tasks").update({status:next,completed_at:next==="done"?new Date().toISOString():null,completed_by:next==="done"?user:null}).eq("id",task.id);if(error)return setError(error.message);await Promise.all([loadTasks(selectedScooter.id),loadAllTasks()]);}  
  
-  async function addExpense(){const amount=parseFloat(expenseAmount.replace(",","."));if(!expenseDescription.trim()||Number.isNaN(amount)||amount<0)return setError(t("fillExpense"));const {error}=await supabase.from("expenses").insert({scooter_id:selectedScooter.id,category:expenseCategory,description:expenseDescription.trim(),amount,expense_date:expenseDate,created_by:user});if(error)return setError(error.message);setExpenseDescription("");setExpenseAmount("");await loadExpenses(selectedScooter.id);}  
+  async function addExpense(){const amount=parseEuroAmount(expenseAmount);if(!expenseDescription.trim()||amount===nullreturn setError(t("fillExpense"));const {error}=await supabase.from("expenses").insert({scooter_id:selectedScooter.id,category:expenseCategory,description:expenseDescription.trim(),amount,expense_date:expenseDate,created_by:user});if(error)return setError(error.message);setExpenseDescription("");setExpenseAmount("");await loadExpenses(selectedScooter.id);}  
  
   async function deleteExpense(id){const {error}=await supabase.from("expenses").delete().eq("id",id);if(error)return setError(error.message);await loadExpenses(selectedScooter.id);}  
  
-  async function saveReadyForSale(){const price=plannedSalePrice?parseFloat(String(plannedSalePrice).replace(",",".")):null;const {data,error}=await supabase.from("scooters").update({status:"ready",planned_sale_price:price}).eq("id",selectedScooter.id).select().single();if(error)return setError(error.message);setSelectedScooter(data);await loadScooters();}  
+  async function saveReadyForSale(){const price=String(plannedSalePrice).trim()?parseEuroAmount(plannedSalePrice):null;if(String(plannedSalePrice).trim()&&price===null)return setError(validEuroMessage);const {data,error}=await supabase.from("scooters").update({status:"ready",planned_sale_price:price}).eq("id",selectedScooter.id).select().single();if(error)return setError(error.message);setSelectedScooter(data);await loadScooters();}  
  
-  async function markAsSold(){const price=parseFloat(String(finalSalePrice).replace(",","."));if(!saleDate||Number.isNaN(price)||price<0)return setError(t("fillSale"));const {data,error}=await supabase.from("scooters").update({status:"sold",sale_date:saleDate,final_sale_price:price}).eq("id",selectedScooter.id).select().single();if(error)return setError(error.message);setSelectedScooter(data);await loadScooters();}  
+  async function markAsSold(){const price=parseEuroAmount(finalSalePrice);if(!saleDate||price===nullreturn setError(t("fillSale"));const {data,error}=await supabase.from("scooters").update({status:"sold",sale_date:saleDate,final_sale_price:price}).eq("id",selectedScooter.id).select().single();if(error)return setError(error.message);setSelectedScooter(data);await loadScooters();}  
  
-  async function addCashTransaction(){const amount=parseFloat(String(cashAmount).replace(",","."));if(!cashDate||Number.isNaN(amount)||amount<=0)return setError(t("cashValidation"));const {error}=await supabase.from("cash_transactions").insert({owner_name:user,transaction_type:cashType,amount,transaction_date:cashDate,note:cashNote.trim()||null});if(error)return setError(error.message);setCashAmount("");setCashNote("");await loadCashTransactions();}  
+  async function addCashTransaction(){const amount=parseEuroAmount(cashAmount);if(!cashDate||amount===null||amount<=0return setError(t("cashValidation"));const {error}=await supabase.from("cash_transactions").insert({owner_name:user,transaction_type:cashType,amount,transaction_date:cashDate,note:cashNote.trim()||null});if(error)return setError(error.message);setCashAmount("");setCashNote("");await loadCashTransactions();}  
  
   function verifyEditPin(){if(!BUSINESS_USERS.includes(user)){setError("Dieser Benutzer darf Einlagen nicht ändern oder löschen.");return false;}const pin=window.prompt("Bitte den 4-stelligen PIN eingeben:");if(pin===null)return false;if(pin!==EDIT_PIN){setError("Falscher PIN. Die Änderung wurde nicht durchgeführt.");return false;}setError("");return true;} 
   function startEditCashTransaction(x){if(x.transaction_type!=="capital_in"||!verifyEditPin())return;setEditingCashId(x.id);setEditCashAmount(String(x.amount??""));setEditCashDate(x.transaction_date||today());setEditCashNote(x.note||"");} 
   function cancelEditCashTransaction(){setEditingCashId(null);setEditCashAmount("");setEditCashDate(today());setEditCashNote("");} 
-  async function saveCashTransaction(id){const amount=parseFloat(String(editCashAmount).replace(",","."));if(!editCashDate||Number.isNaN(amount)||amount<=0)return setError(t("cashValidation"));const {error}=await supabase.from("cash_transactions").update({amount,transaction_date:editCashDate,note:editCashNote.trim()||null}).eq("id",id).eq("transaction_type","capital_in");if(error)return setError(error.message);cancelEditCashTransaction();await loadCashTransactions();} 
+  async function saveCashTransaction(id){const amount=parseEuroAmount(editCashAmount);if(!editCashDate||amount===null||amount<=0return setError(t("cashValidation"));const {error}=await supabase.from("cash_transactions").update({amount,transaction_date:editCashDate,note:editCashNote.trim()||null}).eq("id",id).eq("transaction_type","capital_in");if(error)return setError(error.message);cancelEditCashTransaction();await loadCashTransactions();} 
   async function deleteCashTransaction(x){if(x.transaction_type==="capital_in"&&!verifyEditPin())return;const {error}=await supabase.from("cash_transactions").delete().eq("id",x.id);if(error)return setError(error.message);if(editingCashId===x.id)cancelEditCashTransaction();await loadCashTransactions();}  
  
    
@@ -402,11 +443,11 @@ export default function App() {
  
     {view==="finance"&&<><div style={styles.financeHero}><div style={styles.small}>{t("currentProfit")}</div><div style={{...styles.bigMoney,color:finance.profit>=0?"#22c55e":"#ef4444"}}>{money(finance.profit)}</div></div><div style={styles.card}><FinanceRow label={t("partsExpenses")} value={money(finance.parts)}/><FinanceRow label={t("toolsExpenses")} value={money(finance.tools)}/><FinanceRow label={t("scooterPurchases")} value={money(finance.purchases)}/><FinanceRow label={t("scooterRevenue")} value={money(finance.revenue)} emphasize/></div><div style={styles.statsGrid}><Stat label={t("inProgress")} value={scooters.filter(x=>x.status==="in_progress").length}/><Stat label={t("ready")} value={scooters.filter(x=>x.status==="ready").length}/><Stat label={t("sold")} value={scooters.filter(x=>x.status==="sold").length}/></div></>}  
  
-    {view==="business"&&<><div style={styles.card}><h2>{t("liquidity")}</h2><FinanceRow label={t("capitalIn")} value={money(capitalIn)}/><FinanceRow label={t("revenue")} value={money(finance.revenue)}/><FinanceRow label={t("operatingOutflows")} value={money(finance.purchases+finance.parts+finance.tools)}/><FinanceRow label={t("privateWithdrawals")} value={money(privateWithdrawals)}/><FinanceRow label={t("availableCash")} value={money(liquidity)} emphasize/></div><div style={styles.card}><h2>{t("capitalAndWithdrawals")}</h2><select style={styles.input} value={cashType} onChange={e=>setCashType(e.target.value)}><option value="capital_in">{t("capitalIn")}</option><option value="private_withdrawal">{t("privateWithdrawal")}</option></select><Field label={t("amountEuro")} value={cashAmount} setValue={setCashAmount} type="number"/><Field label={t("date")} value={cashDate} setValue={setCashDate} type="date"/><Field label={t("note")} value={cashNote} setValue={setCashNote}/><button style={styles.primaryButton} onClick={addCashTransaction}>{t("saveEntry")}</button></div><div style={styles.card}><h2>{t("monthlyReport")}</h2><Field label={t("month")} value={selectedMonth} setValue={setSelectedMonth} type="month"/><FinanceRow label={t("monthlyRevenue")} value={money(monthlyRevenue)}/><FinanceRow label={t("monthlyPurchases")} value={money(monthlyPurchases)}/><FinanceRow label={t("monthlyExpenses")} value={money(monthlyExpenses)}/><FinanceRow label={t("monthlyContribution")} value={money(monthlyContribution)} emphasize/><FinanceRow label={t("scootersSold")} value={String(monthScooters.length)}/></div><div style={styles.expenseList}>{cashTransactions.length===0&&<div style={styles.emptyCard}>{t("noEntries")}</div>}{cashTransactions.map(x=><div key={x.id} style={styles.expenseRow}>{editingCashId===x.id?<div style={{width:"100%"}}><strong>{t("capitalIn")} bearbeiten · {x.owner_name}</strong><Field label={t("amountEuro")} value={editCashAmount} setValue={setEditCashAmount} type="number"/><Field label={t("date")} value={editCashDate} setValue={setEditCashDate} type="date"/><Field label={t("note")} value={editCashNote} setValue={setEditCashNote}/><button style={styles.primaryButton} onClick={()=>saveCashTransaction(x.id)}>Speichern</button><button style={styles.secondaryButton} onClick={cancelEditCashTransaction}>{t("cancel")}</button></div>:<><div><strong>{x.transaction_type==="capital_in"?t("capitalIn"):t("privateWithdrawal")} · {x.owner_name}</strong><div style={styles.small}>{x.transaction_date}{x.note?` · ${x.note}`:""}</div></div><div style={styles.expenseRight}><strong>{x.transaction_type==="capital_in"?"+":"−"}{money(x.amount)}</strong>{BUSINESS_USERS.includes(user)&&x.transaction_type==="capital_in"&&<button style={{...styles.deleteButton,color:"#fb923c",fontWeight:700}} onClick={()=>startEditCashTransaction(x)}>Bearbeiten</button>}<button style={styles.deleteButton} onClick={()=>deleteCashTransaction(x)}>{t("delete")}</button></div></>}</div>)}</div></>}  
+    {view==="business"&&<><div style={styles.card}><h2>{t("liquidity")}</h2><FinanceRow label={t("capitalIn")} value={money(capitalIn)}/><FinanceRow label={t("revenue")} value={money(finance.revenue)}/><FinanceRow label={t("operatingOutflows")} value={money(finance.purchases+finance.parts+finance.tools)}/><FinanceRow label={t("privateWithdrawals")} value={money(privateWithdrawals)}/><FinanceRow label={t("availableCash")} value={money(liquidity)} emphasize/></div><div style={styles.card}><h2>{t("capitalAndWithdrawals")}</h2><select style={styles.input} value={cashType} onChange={e=>setCashType(e.target.value)}><option value="capital_in">{t("capitalIn")}</option><option value="private_withdrawal">{t("privateWithdrawal")}</option></select><Field label={t("amountEuro")} value={cashAmount} setValue={setCashAmount} type="money"/><Field label={t("date")} value={cashDate} setValue={setCashDate} type="date"/><Field label={t("note")} value={cashNote} setValue={setCashNote}/><button style={styles.primaryButton} onClick={addCashTransaction}>{t("saveEntry")}</button></div><div style={styles.card}><h2>{t("monthlyReport")}</h2><Field label={t("month")} value={selectedMonth} setValue={setSelectedMonth} type="month"/><FinanceRow label={t("monthlyRevenue")} value={money(monthlyRevenue)}/><FinanceRow label={t("monthlyPurchases")} value={money(monthlyPurchases)}/><FinanceRow label={t("monthlyExpenses")} value={money(monthlyExpenses)}/><FinanceRow label={t("monthlyContribution")} value={money(monthlyContribution)} emphasize/><FinanceRow label={t("scootersSold")} value={String(monthScooters.length)}/></div><div style={styles.expenseList}>{cashTransactions.length===0&&<div style={styles.emptyCard}>{t("noEntries")}</div>}{cashTransactions.map(x=><div key={x.id} style={styles.expenseRow}>{editingCashId===x.id?<div style={{width:"100%"}}><strong>{t("capitalIn")} bearbeiten · {x.owner_name}</strong><Field label={t("amountEuro")} value={editCashAmount} setValue={setEditCashAmount} type="money"/><Field label={t("date")} value={editCashDate} setValue={setEditCashDate} type="date"/><Field label={t("note")} value={editCashNote} setValue={setEditCashNote}/><button style={styles.primaryButton} onClick={()=>saveCashTransaction(x.id)}>Speichern</button><button style={styles.secondaryButton} onClick={cancelEditCashTransaction}>{t("cancel")}</button></div>:<><div><strong>{x.transaction_type==="capital_in"?t("capitalIn"):t("privateWithdrawal")} · {x.owner_name}</strong><div style={styles.small}>{x.transaction_date}{x.note?` · ${x.note}`:""}</div></div><div style={styles.expenseRight}><strong>{x.transaction_type==="capital_in"?"+":"−"}{money(x.amount)}</strong>{BUSINESS_USERS.includes(user)&&x.transaction_type==="capital_in"&&<button style={{...styles.deleteButton,color:"#fb923c",fontWeight:700}} onClick={()=>startEditCashTransaction(x)}>Bearbeiten</button>}<button style={styles.deleteButton} onClick={()=>deleteCashTransaction(x)}>{t("delete")}</button></div></>}</div>)}</div></>}  
  
     {view==="dashboard"&&<><div style={styles.dashboardHero}><div><div style={styles.small}>{t("timoStats")}</div><div style={styles.dashboardName}>{user}</div></div><div style={styles.dashboardRevenue}>💰 {money(userRevenue)}</div></div><div style={styles.dashboardGrid}><DashboardStat icon="🔧" value={userCompletedTasks} label={t("completedTasks")}/><DashboardStat icon="🛵" value={userCompletedScooters} label={t("completedScooters")}/><DashboardStat icon="🇺🇸" value={userEnglishTasks} label={`EN ${t("languageTasks")}`}/><DashboardStat icon="🇫🇷" value={userFrenchTasks} label={`FR ${t("languageTasks")}`}/></div><div style={styles.card}><h2>🏅 {t("badges")}</h2><div style={styles.badgeGrid}>{earnedBadges.length?earnedBadges.map((badge,i)=><div key={i} style={styles.badge}><span style={styles.badgeIcon}>{badge.icon}</span><strong>{badge.label}</strong></div>):<div style={styles.muted}>{t("nextBadge")}: 🔧 {t("mechanic1")}</div>}</div></div><div style={styles.card}><div style={styles.small}>{t("nextBadge")}</div><div style={styles.goalRow}><span>🔧 {t("mechanic2")}</span><strong>{Math.min(userCompletedTasks,15)} / 15</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userCompletedTasks/15*100)}%`}}/></div><div style={styles.goalRow}><span>🇫🇷 {t("frenchMechanic")}</span><strong>{Math.min(userFrenchTasks,5)} / 5</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userFrenchTasks/5*100)}%`}}/></div></div><p style={styles.dashboardNote}>ℹ️ Sprachstatistiken zählen Aufgaben, die ab diesem Update auf EN oder FR erledigt und dabei von {user} abgeschlossen wurden.</p></>}  
  
-    {view==="scooters"&&<><div style={styles.scooterList}>{scooters.map(x=><button key={x.id} style={styles.scooterCard} onClick={()=>setSelectedScooter(x)}>{coverPhotos[x.id]?<img src={coverPhotos[x.id]} alt={`${x.manufacturer} ${x.model}`} style={styles.scooterCover}/>:<div style={styles.scooterIcon}>🛵</div>}<div style={styles.scooterInformation}><strong style={styles.scooterTitle}>{x.manufacturer} {x.model}</strong><div style={styles.small}>{t("modelYear")}: {x.construction_year||t("notProvided")} · {statusText(x.status,t)} · {x.owner_name}</div><div style={styles.small}>{t("purchase")}: {money(x.purchase_price)}</div></div><span style={styles.arrow}>›</span></button>)}</div>{!loading&&scooters.length===0&&<div style={styles.emptyCard}><div style={styles.largeIcon}>🛵</div><h2>{t("noScooter")}</h2></div>}{!showScooterForm&&<button style={styles.primaryButton} onClick={()=>setShowScooterForm(true)}>{t("addScooter")}</button>}{showScooterForm&&<div style={styles.card}><h2>{t("newScooter")}</h2><Field label={t("manufacturer")} value={manufacturer} setValue={setManufacturer} placeholder={t("exampleManufacturer")}/><Field label={t("type")} value={model} setValue={setModel} placeholder={t("exampleType")}/><Field label={t("modelYear")} value={constructionYear} setValue={setConstructionYear} type="number"/><Field label={t("purchasePriceEuro")} value={purchasePrice} setValue={setPurchasePrice} type="number"/><button style={styles.primaryButton} onClick={addScooter}>{t("saveScooter")}</button><button style={styles.secondaryButton} onClick={()=>setShowScooterForm(false)}>{t("cancel")}</button></div>}</>}  
+    {view==="scooters"&&<><div style={styles.scooterList}>{scooters.map(x=><button key={x.id} style={styles.scooterCard} onClick={()=>setSelectedScooter(x)}>{coverPhotos[x.id]?<img src={coverPhotos[x.id]} alt={`${x.manufacturer} ${x.model}`} style={styles.scooterCover}/>:<div style={styles.scooterIcon}>🛵</div>}<div style={styles.scooterInformation}><strong style={styles.scooterTitle}>{x.manufacturer} {x.model}</strong><div style={styles.small}>{t("modelYear")}: {x.construction_year||t("notProvided")} · {statusText(x.status,t)} · {x.owner_name}</div><div style={styles.small}>{t("purchase")}: {money(x.purchase_price)}</div></div><span style={styles.arrow}>›</span></button>)}</div>{!loading&&scooters.length===0&&<div style={styles.emptyCard}><div style={styles.largeIcon}>🛵</div><h2>{t("noScooter")}</h2></div>}{!showScooterForm&&<button style={styles.primaryButton} onClick={()=>setShowScooterForm(true)}>{t("addScooter")}</button>}{showScooterForm&&<div style={styles.card}><h2>{t("newScooter")}</h2><Field label={t("manufacturer")} value={manufacturer} setValue={setManufacturer} placeholder={t("exampleManufacturer")}/><Field label={t("type")} value={model} setValue={setModel} placeholder={t("exampleType")}/><Field label={t("modelYear")} value={constructionYear} setValue={setConstructionYear} type="number"/><Field label={t("purchasePriceEuro")} value={purchasePrice} setValue={setPurchasePrice} type="money"/><button style={styles.primaryButton} onClick={addScooter}>{t("saveScooter")}</button><button style={styles.secondaryButton} onClick={()=>setShowScooterForm(false)}>{t("cancel")}</button></div>}</>}  
  
   </div></div>;  
  
@@ -418,7 +459,7 @@ export default function App() {
  
     {error&&<div style={styles.error}>{error}</div>}  
  
-    <div style={styles.businessCard}><h2>{t("businessCase")}</h2><FinanceRow label={t("purchase")} value={money(purchaseCost)}/><FinanceRow label={t("partsShort")} value={money(currentParts)}/><FinanceRow label={t("sale")} value={selectedScooter.status==="sold"?money(saleRevenue):"—"}/><FinanceRow label={t("contributionMargin")} value={selectedScooter.status==="sold"?money(contributionMargin):"—"} emphasize/><FinanceRow label={t("margin")} value={selectedScooter.status==="sold"?`${marginPct.toFixed(1)} %`:"—"}/><p style={styles.small}>{t("marginFormula")}</p></div>  
+    <div style={styles.businessCard}><h2>{t("businessCase")}</h2><FinanceRow label={t("purchase")} value={money(purchaseCost)}/>{editingPurchasePrice?<div style={styles.card}><Field label={t("purchasePriceEuro")} value={editPurchasePrice} setValue={setEditPurchasePrice} type="money"/><button style={styles.primaryButton} onClick={savePurchasePrice}>Ankaufspreis speichern</button><button style={styles.secondaryButton} onClick={cancelEditPurchasePrice}>{t("cancel")}</button></div>:<button style={{...styles.smallButton,marginBottom:16}} onClick={startEditPurchasePrice}>✏️ Ankaufspreis bearbeiten (PIN)</button>}<FinanceRow label={t("partsShort")} value={money(currentParts)}/><FinanceRow label={t("sale")} value={selectedScooter.status==="sold"?money(saleRevenue):"—"}/><FinanceRow label={t("contributionMargin")} value={selectedScooter.status==="sold"?money(contributionMargin):"—"} emphasize/><FinanceRow label={t("margin")} value={selectedScooter.status==="sold"?`${marginPct.toFixed(1)} %`:"—"}/><p style={styles.small}>{t("marginFormula")}</p></div>  
  
     <div style={styles.card}><p style={styles.muted}>{t("totalProgress")}</p><div style={styles.progressNumber}>{progress}%</div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${progress}%`}}/></div><p style={styles.small}>{completed} / {tasks.length} {t("tasksDone")}</p></div>  
  
@@ -426,15 +467,15 @@ export default function App() {
  
     <h2>{t("tasks")}</h2><div style={styles.taskList}>{tasks.map(x=><button key={x.id} style={styles.task} onClick={()=>changeStatus(x)}><div><strong style={{textDecoration:x.status==="done"?"line-through":"none"}}>{x.title}</strong><div style={styles.small}>{t("responsible")}: {x.assigned_to} · {t("createdBy")} {x.created_by}</div></div><span style={styles.status}>{taskStatusText(x.status,t)}</span></button>)}</div>  
  
-    <h2>{t("expenses")}</h2><div style={styles.card}><Field label={t("description")} value={expenseDescription} setValue={setExpenseDescription}/><Field label={t("amountEuro")} value={expenseAmount} setValue={setExpenseAmount} type="number"/><label style={styles.label}>{t("category")}</label><select style={styles.input} value={expenseCategory} onChange={e=>setExpenseCategory(e.target.value)}><option value="parts">{t("parts")}</option><option value="tools">{t("tools")}</option></select><Field label={t("date")} value={expenseDate} setValue={setExpenseDate} type="date"/><button style={styles.primaryButton} onClick={addExpense}>{t("addExpense")}</button></div>  
+    <h2>{t("expenses")}</h2><div style={styles.card}><Field label={t("description")} value={expenseDescription} setValue={setExpenseDescription}/><Field label={t("amountEuro")} value={expenseAmount} setValue={setExpenseAmount} type="money"/><label style={styles.label}>{t("category")}</label><select style={styles.input} value={expenseCategory} onChange={e=>setExpenseCategory(e.target.value)}><option value="parts">{t("parts")}</option><option value="tools">{t("tools")}</option></select><Field label={t("date")} value={expenseDate} setValue={setExpenseDate} type="date"/><button style={styles.primaryButton} onClick={addExpense}>{t("addExpense")}</button></div>  
  
     <div style={styles.card}><FinanceRow label={t("purchase")} value={money(purchaseCost)}/><FinanceRow label={t("parts")} value={money(currentParts)}/><FinanceRow label={t("tools")} value={money(currentTools)}/><FinanceRow label={t("totalCosts")} value={money(purchaseCost+currentParts+currentTools)} emphasize/></div>  
  
     <div style={styles.expenseList}>{expenses.map(x=><div key={x.id} style={styles.expenseRow}><div><strong>{x.description}</strong><div style={styles.small}>{x.category==="parts"?t("parts"):t("tools")} · {x.expense_date}</div></div><div style={styles.expenseRight}><strong>{money(x.amount)}</strong><button style={styles.deleteButton} onClick={()=>deleteExpense(x.id)}>{t("delete")}</button></div></div>)}</div>  
  
-    {progress===100&&selectedScooter.status==="in_progress"&&<div style={styles.saleCard}><h2>{t("scooterComplete")}</h2><Field label={t("plannedSalePrice")} value={plannedSalePrice} setValue={setPlannedSalePrice} type="number"/><button style={styles.primaryButton} onClick={saveReadyForSale}>{t("markReady")}</button></div>}  
+    {progress===100&&selectedScooter.status==="in_progress"&&<div style={styles.saleCard}><h2>{t("scooterComplete")}</h2><Field label={t("plannedSalePrice")} value={plannedSalePrice} setValue={setPlannedSalePrice} type="money"/><button style={styles.primaryButton} onClick={saveReadyForSale}>{t("markReady")}</button></div>}  
  
-    {selectedScooter.status==="ready"&&<div style={styles.saleCard}><h2>{t("recordSale")}</h2><p style={styles.muted}>{t("plannedPrice")}: {money(selectedScooter.planned_sale_price)}</p><Field label={t("saleDate")} value={saleDate} setValue={setSaleDate} type="date"/><Field label={t("finalSalePrice")} value={finalSalePrice} setValue={setFinalSalePrice} type="number"/><button style={styles.primaryButton} onClick={markAsSold}>{t("completeSale")}</button></div>}  
+    {selectedScooter.status==="ready"&&<div style={styles.saleCard}><h2>{t("recordSale")}</h2><p style={styles.muted}>{t("plannedPrice")}: {money(selectedScooter.planned_sale_price)}</p><Field label={t("saleDate")} value={saleDate} setValue={setSaleDate} type="date"/><Field label={t("finalSalePrice")} value={finalSalePrice} setValue={setFinalSalePrice} type="money"/><button style={styles.primaryButton} onClick={markAsSold}>{t("completeSale")}</button></div>}  
  
     {selectedScooter.status==="sold"&&<div style={styles.soldCard}><h2>{t("soldCheck")}</h2><p>{t("saleDate")}: <strong>{selectedScooter.sale_date}</strong></p><p>{t("finalSalePrice")}: <strong>{money(saleRevenue)}</strong></p><p>{t("contributionMargin")}: <strong>{money(contributionMargin)}</strong></p><p>{t("margin")}: <strong>{marginPct.toFixed(1)} %</strong></p></div>}  
  
@@ -450,7 +491,7 @@ function LanguageButtons({language,changeLanguage,compact=false}){return <div st
  
 function Nav({active,onClick,children}){return <button style={active?styles.navActive:styles.navButton} onClick={onClick}>{children}</button>}  
  
-function Field({label,value,setValue,type="text",placeholder=""}){return <><label style={styles.label}>{label}</label><input style={styles.input} type={type} value={value} onChange={e=>setValue(e.target.value)} placeholder={placeholder}/></>}  
+function Field({label,value,setValue,type="text",placeholder=""}){return <><label style={styles.label}>{label}</label><input style={styles.input} type={type==="money"?"text":type} inputMode={type==="money"?"decimal":undefined} value={value} onChange={e=>setValue(e.target.value)} placeholder={placeholder}/></>}  
  
 function FinanceRow({label,value,emphasize=false}){return <div style={{...styles.financeRow,...(emphasize?styles.financeEmphasis:{})}}><span>{label}</span><strong>{value}</strong></div>}  
  
@@ -471,4 +512,3 @@ const styles={
 };  
  
 styles.scooterCover={width:72,height:72,objectFit:"cover",borderRadius:14,flexShrink:0};  
- 
