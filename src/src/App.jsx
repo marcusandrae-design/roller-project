@@ -225,9 +225,14 @@ export default function App() {
   const [coverPhotos,setCoverPhotos]=useState({}); 
   const [editingScooterTitle,setEditingScooterTitle]=useState(false); 
   const [editManufacturer,setEditManufacturer]=useState(""); 
-  const [editModel,setEditModel]=useState("");
   const [editingPurchasePrice,setEditingPurchasePrice]=useState(false);
-  const [editPurchasePrice,setEditPurchasePrice]=useState("");  
+  const [editPurchasePrice,setEditPurchasePrice]=useState("");
+  const [generalExpenses,setGeneralExpenses]=useState([]);
+  const [generalDescription,setGeneralDescription]=useState("");
+  const [generalAmount,setGeneralAmount]=useState("");
+  const [generalDate,setGeneralDate]=useState(today());
+  const [generalCategory,setGeneralCategory]=useState("tools");
+  const [editModel,setEditModel]=useState("");  
  
    
  
@@ -239,6 +244,9 @@ export default function App() {
  
   async function loadAllExpenses(){if(!user)return;const {data,error}=await supabase.from("expenses").select("*, scooters!inner(owner_name)").in("scooters.owner_name",BUSINESS_USERS).order("expense_date",{ascending:false});if(error)return setError(error.message);setAllExpenses(data||[]);}  
  
+  async function loadGeneralExpenses(){if(!user)return;const {data,error}=await supabase.from("general_expenses").select("*").eq("project_id",PROJECT_ID).order("expense_date",{ascending:false});if(error)return setError("Allgemeine Ausgaben: "+error.message);setGeneralExpenses(data||[]);}
+  async function addGeneralExpense(){const amount=parseEuroAmount(generalAmount);if(!generalDescription.trim()||amount===null||amount<=0||!generalDate)return setError(validEuroMessage);const {error}=await supabase.from("general_expenses").insert({project_id:PROJECT_ID,created_by:user,category:generalCategory,description:generalDescription.trim(),amount,expense_date:generalDate});if(error)return setError(error.message);setGeneralDescription("");setGeneralAmount("");setError("");await loadGeneralExpenses();}
+  async function deleteGeneralExpense(id){if(!verifyEditPin())return;if(!window.confirm("Allgemeine Ausgabe wirklich löschen?"))return;const {error}=await supabase.from("general_expenses").delete().eq("id",id).eq("project_id",PROJECT_ID);if(error)return setError(error.message);await loadGeneralExpenses();}
   async function loadCashTransactions(){if(!user)return;const {data,error}=await supabase.from("cash_transactions").select("*").in("owner_name",BUSINESS_USERS).order("transaction_date",{ascending:false});if(error)return setError(error.message);setCashTransactions(data||[]);}  
  
   async function loadTasks(id){const {data,error}=await supabase.from("tasks").select("*").eq("project_id",PROJECT_ID).eq("scooter_id",id).order("created_at",{ascending:true});if(error)return setError(error.message);setTasks(data||[]);}  
@@ -247,7 +255,7 @@ export default function App() {
  
   async function loadCoverPhotos(){if(!user)return;const ids=scooters.map(x=>x.id);if(!ids.length){setCoverPhotos({});return;}const {data,error}=await supabase.from("scooter_photos").select("scooter_id,public_url,is_cover,created_at").in("scooter_id",ids).order("is_cover",{ascending:false}).order("created_at",{ascending:true});if(error)return setError(error.message);const map={};(data||[]).forEach(photo=>{if(!map[photo.scooter_id]||photo.is_cover)map[photo.scooter_id]=photo.public_url;});setCoverPhotos(map);}  
  
-  async function refreshOverview(){await Promise.all([loadScooters(),loadAllTasks(),loadAllExpenses(),loadCashTransactions()]);}  
+  async function refreshOverview(){await Promise.all([loadScooters(),loadAllTasks(),loadAllExpenses(),loadCashTransactions(),loadGeneralExpenses()]);}  
  
   async function refreshScooter(id){await Promise.all([loadTasks(id),loadExpenses(id)]);}  
  
@@ -260,29 +268,20 @@ export default function App() {
    
  
   const parseEuroAmount=(raw)=>{
-    let value=String(raw??"").trim().replace(/\s/g, "").replace(/€/g, "");
-    if(!value || !/^[0-9.,]+$/.test(value))return null;
-    const comma=value.lastIndexOf(","), dot=value.lastIndexOf(".");
-    if(comma>=0 && dot>=0){
-      const decimal=comma>dot?",":".";
-      const thousands=decimal===","?".":",";
-      value=value.split(thousands).join("").replace(decimal,".");
-    }else if(comma>=0){
-      value=value.replace(/,/g,".");
-    }else if((value.match(/\./g)||[]).length===1 && /^\d{1,3}\.\d{3}$/.test(value)){
-      value=value.replace(".","");
-    }else if((value.match(/\./g)||[]).length>1){
-      if(!/^\d{1,3}(\.\d{3})+$/.test(value))return null;
-      value=value.replace(/\./g,"");
-    }
-    if(!/^\d+(\.\d{1,2})?$/.test(value))return null;
-    const amount=Number(value);
-    return Number.isFinite(amount)&&amount>=0&&amount<=9999?amount:null;
+    let v=String(raw??"").trim().replace(/\s|€/g,"");
+    if(!v||!/^[0-9.,]+$/.test(v))return null;
+    const c=v.lastIndexOf(","),d=v.lastIndexOf(".");
+    if(c>=0&&d>=0){const sep=c>d?",":".";v=v.split(sep===","?".":",").join("").replace(sep,".");}
+    else if(c>=0)v=v.replace(",",".");
+    else if(/^\d{1,3}\.\d{3}$/.test(v))v=v.replace(".","");
+    else if((v.match(/\./g)||[]).length>1){if(!/^\d{1,3}(\.\d{3})+$/.test(v))return null;v=v.replace(/\./g,"");}
+    if(!/^\d+(\.\d{1,2})?$/.test(v))return null;
+    const n=Number(v);return Number.isFinite(n)&&n>=0&&n<=9999?n:null;
   };
-  const validEuroMessage="Bitte einen Betrag zwischen 0 und 9.999,00 € mit höchstens zwei Nachkommastellen eingeben.";
+  const validEuroMessage="Bitte einen Betrag von 0 bis 9.999,00 € eingeben (maximal zwei Nachkommastellen).";
   function chooseUser(name){localStorage.setItem("roller_user",name);setUser(name);setView("scooters");}  
  
-  function changeUser(){localStorage.removeItem("roller_user");setUser("");setSelectedScooter(null);setScooters([]);setTasks([]);setAllTasks([]);setExpenses([]);setAllExpenses([]);setCashTransactions([]);}  
+  function changeUser(){localStorage.removeItem("roller_user");setUser("");setSelectedScooter(null);setScooters([]);setTasks([]);setAllTasks([]);setExpenses([]);setAllExpenses([]);setCashTransactions([]);setGeneralExpenses([]);}  
  
   function returnToOverview(){setSelectedScooter(null);setTasks([]);setExpenses([]);setView("scooters");setError("");}  
  
@@ -291,24 +290,9 @@ export default function App() {
   function startEditScooterTitle(){setEditManufacturer(selectedScooter.manufacturer||"");setEditModel(selectedScooter.model||"");setEditingScooterTitle(true);setError("");} 
   function cancelEditScooterTitle(){setEditingScooterTitle(false);setEditManufacturer("");setEditModel("");} 
   async function saveScooterTitle(){if(!editManufacturer.trim()||!editModel.trim())return setError(t("fillScooter"));const {data,error}=await supabase.from("scooters").update({manufacturer:editManufacturer.trim(),model:editModel.trim()}).eq("id",selectedScooter.id).select().single();if(error)return setError(error.message);setSelectedScooter(data);cancelEditScooterTitle();await loadScooters();} 
-  function startEditPurchasePrice(){
-    if(!verifyEditPin())return;
-    setEditPurchasePrice(String(selectedScooter.purchase_price??"0"));
-    setEditingPurchasePrice(true);
-    setError("");
-  }
+  function startEditPurchasePrice(){if(!verifyEditPin())return;setEditPurchasePrice(String(selectedScooter.purchase_price??0));setEditingPurchasePrice(true);setError("");}
   function cancelEditPurchasePrice(){setEditingPurchasePrice(false);setEditPurchasePrice("");}
-  async function savePurchasePrice(){
-    const amount=parseEuroAmount(editPurchasePrice);
-    if(amount===null)return setError(validEuroMessage);
-    const {data,error}=await supabase.from("scooters").update({purchase_price:amount}).eq("id",selectedScooter.id).select().single();
-    if(error)return setError(error.message);
-    setSelectedScooter(data);
-    setScooters(current=>current.map(x=>x.id===data.id?data:x));
-    cancelEditPurchasePrice();
-    setError("");
-    await loadScooters();
-  }
+  async function savePurchasePrice(){const amount=parseEuroAmount(editPurchasePrice);if(amount===null)return setError(validEuroMessage);const {data,error}=await supabase.from("scooters").update({purchase_price:amount}).eq("id",selectedScooter.id).select().single();if(error)return setError(error.message);setSelectedScooter(data);setScooters(prev=>prev.map(x=>x.id===data.id?data:x));cancelEditPurchasePrice();await loadScooters();}
   async function deleteScooter(){ 
     if(!verifyEditPin())return; 
     const scooterId=selectedScooter.id; 
@@ -344,7 +328,7 @@ export default function App() {
     setAllExpenses(current=>current.filter(x=>x.scooter_id!==scooterId)); 
  
     // Serverzustand im Hintergrund synchronisieren. Die UI ist bereits aktuell. 
-    await Promise.all([loadScooters(),loadAllTasks(),loadAllExpenses(),loadCashTransactions()]); 
+    await Promise.all([loadScooters(),loadAllTasks(),loadAllExpenses(),loadCashTransactions(),loadGeneralExpenses()]); 
   } 
  
   async function addTask(){if(!newTask.trim())return;const {error}=await supabase.from("tasks").insert({project_id:PROJECT_ID,scooter_id:selectedScooter.id,title:newTask.trim(),status:"open",assigned_to:assignedTo,created_by:user,task_language:language});if(error)return setError(error.message);setNewTask("");await Promise.all([loadTasks(selectedScooter.id),loadAllTasks()]);}  
@@ -381,13 +365,13 @@ export default function App() {
  
   const contributionMargin=saleRevenue-purchaseCost-currentParts; const marginPct=saleRevenue>0?contributionMargin/saleRevenue*100:0;  
  
-  const finance=useMemo(()=>{const parts=allExpenses.filter(x=>x.category==="parts").reduce((s,x)=>s+Number(x.amount),0);const tools=allExpenses.filter(x=>x.category==="tools").reduce((s,x)=>s+Number(x.amount),0);const purchases=scooters.reduce((s,x)=>s+Number(x.purchase_price||0),0);const revenue=scooters.reduce((s,x)=>s+Number(x.final_sale_price||0),0);return{parts,tools,purchases,revenue,profit:revenue-parts-tools-purchases};},[scooters,allExpenses]);  
+  const finance=useMemo(()=>{const general=generalExpenses.reduce((sum,x)=>sum+Number(x.amount||0),0);const parts=allExpenses.filter(x=>x.category==="parts").reduce((s,x)=>s+Number(x.amount),0);const tools=allExpenses.filter(x=>x.category==="tools").reduce((s,x)=>s+Number(x.amount),0);const purchases=scooters.reduce((s,x)=>s+Number(x.purchase_price||0),0);const revenue=scooters.reduce((s,x)=>s+Number(x.final_sale_price||0),0);return{parts,tools,general,purchases,revenue,profit:revenue-parts-tools-purchases-general};},[scooters,allExpenses,generalExpenses]);  
  
   const capitalIn=cashTransactions.filter(x=>x.transaction_type==="capital_in").reduce((s,x)=>s+Number(x.amount),0);  
  
   const privateWithdrawals=cashTransactions.filter(x=>x.transaction_type==="private_withdrawal").reduce((s,x)=>s+Number(x.amount),0);  
  
-  const liquidity=capitalIn+finance.revenue-finance.purchases-finance.parts-finance.tools-privateWithdrawals;  
+  const liquidity=capitalIn+finance.revenue-finance.purchases-finance.parts-finance.tools-finance.general-privateWithdrawals;  
  
   const monthScooters=scooters.filter(x=>(x.sale_date||"").startsWith(selectedMonth));  
  
@@ -395,7 +379,7 @@ export default function App() {
  
   const monthlyPurchases=scooters.filter(x=>(x.created_at||"").startsWith(selectedMonth)).reduce((s,x)=>s+Number(x.purchase_price||0),0);  
  
-  const monthlyExpenses=allExpenses.filter(x=>(x.expense_date||"").startsWith(selectedMonth)).reduce((s,x)=>s+Number(x.amount||0),0);  
+  const monthlyExpenses=allExpenses.filter(x=>(x.expense_date||"").startsWith(selectedMonth)).reduce((s,x)=>s+Number(x.amount||0),0)+generalExpenses.filter(x=>(x.expense_date||"").startsWith(selectedMonth)).reduce((s,x)=>s+Number(x.amount||0),0);  
  
   const monthlyContribution=monthScooters.reduce((sum,scooter)=>{const parts=allExpenses.filter(x=>x.scooter_id===scooter.id&&x.category==="parts").reduce((s,x)=>s+Number(x.amount),0);return sum+Number(scooter.final_sale_price||0)-Number(scooter.purchase_price||0)-parts;},0);  
  
@@ -441,9 +425,9 @@ export default function App() {
  
     {error&&<div style={styles.error}>{error}</div>}  
  
-    {view==="finance"&&<><div style={styles.financeHero}><div style={styles.small}>{t("currentProfit")}</div><div style={{...styles.bigMoney,color:finance.profit>=0?"#22c55e":"#ef4444"}}>{money(finance.profit)}</div></div><div style={styles.card}><FinanceRow label={t("partsExpenses")} value={money(finance.parts)}/><FinanceRow label={t("toolsExpenses")} value={money(finance.tools)}/><FinanceRow label={t("scooterPurchases")} value={money(finance.purchases)}/><FinanceRow label={t("scooterRevenue")} value={money(finance.revenue)} emphasize/></div><div style={styles.statsGrid}><Stat label={t("inProgress")} value={scooters.filter(x=>x.status==="in_progress").length}/><Stat label={t("ready")} value={scooters.filter(x=>x.status==="ready").length}/><Stat label={t("sold")} value={scooters.filter(x=>x.status==="sold").length}/></div></>}  
+    {view==="finance"&&<><div style={styles.financeHero}><div style={styles.small}>{t("currentProfit")}</div><div style={{...styles.bigMoney,color:finance.profit>=0?"#22c55e":"#ef4444"}}>{money(finance.profit)}</div></div><div style={styles.card}><FinanceRow label={t("partsExpenses")} value={money(finance.parts)}/><FinanceRow label={t("toolsExpenses")} value={money(finance.tools)}/><FinanceRow label="Allgemeine Betriebsausgaben" value={money(finance.general)}/><FinanceRow label={t("scooterPurchases")} value={money(finance.purchases)}/><FinanceRow label={t("scooterRevenue")} value={money(finance.revenue)} emphasize/></div><div style={styles.statsGrid}><Stat label={t("inProgress")} value={scooters.filter(x=>x.status==="in_progress").length}/><Stat label={t("ready")} value={scooters.filter(x=>x.status==="ready").length}/><Stat label={t("sold")} value={scooters.filter(x=>x.status==="sold").length}/></div></>}  
  
-    {view==="business"&&<><div style={styles.card}><h2>{t("liquidity")}</h2><FinanceRow label={t("capitalIn")} value={money(capitalIn)}/><FinanceRow label={t("revenue")} value={money(finance.revenue)}/><FinanceRow label={t("operatingOutflows")} value={money(finance.purchases+finance.parts+finance.tools)}/><FinanceRow label={t("privateWithdrawals")} value={money(privateWithdrawals)}/><FinanceRow label={t("availableCash")} value={money(liquidity)} emphasize/></div><div style={styles.card}><h2>{t("capitalAndWithdrawals")}</h2><select style={styles.input} value={cashType} onChange={e=>setCashType(e.target.value)}><option value="capital_in">{t("capitalIn")}</option><option value="private_withdrawal">{t("privateWithdrawal")}</option></select><Field label={t("amountEuro")} value={cashAmount} setValue={setCashAmount} type="money"/><Field label={t("date")} value={cashDate} setValue={setCashDate} type="date"/><Field label={t("note")} value={cashNote} setValue={setCashNote}/><button style={styles.primaryButton} onClick={addCashTransaction}>{t("saveEntry")}</button></div><div style={styles.card}><h2>{t("monthlyReport")}</h2><Field label={t("month")} value={selectedMonth} setValue={setSelectedMonth} type="month"/><FinanceRow label={t("monthlyRevenue")} value={money(monthlyRevenue)}/><FinanceRow label={t("monthlyPurchases")} value={money(monthlyPurchases)}/><FinanceRow label={t("monthlyExpenses")} value={money(monthlyExpenses)}/><FinanceRow label={t("monthlyContribution")} value={money(monthlyContribution)} emphasize/><FinanceRow label={t("scootersSold")} value={String(monthScooters.length)}/></div><div style={styles.expenseList}>{cashTransactions.length===0&&<div style={styles.emptyCard}>{t("noEntries")}</div>}{cashTransactions.map(x=><div key={x.id} style={styles.expenseRow}>{editingCashId===x.id?<div style={{width:"100%"}}><strong>{t("capitalIn")} bearbeiten · {x.owner_name}</strong><Field label={t("amountEuro")} value={editCashAmount} setValue={setEditCashAmount} type="money"/><Field label={t("date")} value={editCashDate} setValue={setEditCashDate} type="date"/><Field label={t("note")} value={editCashNote} setValue={setEditCashNote}/><button style={styles.primaryButton} onClick={()=>saveCashTransaction(x.id)}>Speichern</button><button style={styles.secondaryButton} onClick={cancelEditCashTransaction}>{t("cancel")}</button></div>:<><div><strong>{x.transaction_type==="capital_in"?t("capitalIn"):t("privateWithdrawal")} · {x.owner_name}</strong><div style={styles.small}>{x.transaction_date}{x.note?` · ${x.note}`:""}</div></div><div style={styles.expenseRight}><strong>{x.transaction_type==="capital_in"?"+":"−"}{money(x.amount)}</strong>{BUSINESS_USERS.includes(user)&&x.transaction_type==="capital_in"&&<button style={{...styles.deleteButton,color:"#fb923c",fontWeight:700}} onClick={()=>startEditCashTransaction(x)}>Bearbeiten</button>}<button style={styles.deleteButton} onClick={()=>deleteCashTransaction(x)}>{t("delete")}</button></div></>}</div>)}</div></>}  
+    {view==="business"&&<><div style={styles.card}><h2>{t("liquidity")}</h2><FinanceRow label={t("capitalIn")} value={money(capitalIn)}/><FinanceRow label={t("revenue")} value={money(finance.revenue)}/><FinanceRow label={t("operatingOutflows")} value={money(finance.purchases+finance.parts+finance.tools+finance.general)}/><FinanceRow label={t("privateWithdrawals")} value={money(privateWithdrawals)}/><FinanceRow label={t("availableCash")} value={money(liquidity)} emphasize/></div><div style={styles.card}><h2>🧾 Allgemeine Betriebsausgaben</h2><p style={styles.small}>Ausgaben ohne Rollerzuordnung, z. B. Werkzeug, Werkstattmaterial oder Büromaterial. Werden in Gewinn, Liquidität und Monatsauswertung berücksichtigt.</p><Field label="Bezeichnung" value={generalDescription} setValue={setGeneralDescription} placeholder="z. B. Werkzeugkoffer"/><Field label="Betrag in Euro" value={generalAmount} setValue={setGeneralAmount} type="money"/><label style={styles.label}>Kategorie</label><select style={styles.input} value={generalCategory} onChange={e=>setGeneralCategory(e.target.value)}><option value="tools">Werkzeug / Investition</option><option value="consumables">Verbrauchsmaterial</option><option value="fees">Gebühren / Verwaltung</option><option value="other">Sonstiges</option></select><Field label="Datum" value={generalDate} setValue={setGeneralDate} type="date"/><button style={styles.primaryButton} onClick={addGeneralExpense}>+ Allgemeine Ausgabe speichern</button><FinanceRow label="Allgemeine Ausgaben gesamt" value={money(finance.general)} emphasize/><div style={styles.expenseList}>{generalExpenses.map(x=><div key={x.id} style={styles.expenseRow}><div><strong>{x.description}</strong><div style={styles.small}>{x.expense_date} · {x.category} · {x.created_by}</div></div><div style={styles.expenseRight}><strong>{money(x.amount)}</strong><button style={styles.deleteButton} onClick={()=>deleteGeneralExpense(x.id)}>Löschen (PIN)</button></div></div>)}</div></div><div style={styles.card}><h2>{t("capitalAndWithdrawals")}</h2><select style={styles.input} value={cashType} onChange={e=>setCashType(e.target.value)}><option value="capital_in">{t("capitalIn")}</option><option value="private_withdrawal">{t("privateWithdrawal")}</option></select><Field label={t("amountEuro")} value={cashAmount} setValue={setCashAmount} type="money"/><Field label={t("date")} value={cashDate} setValue={setCashDate} type="date"/><Field label={t("note")} value={cashNote} setValue={setCashNote}/><button style={styles.primaryButton} onClick={addCashTransaction}>{t("saveEntry")}</button></div><div style={styles.card}><h2>{t("monthlyReport")}</h2><Field label={t("month")} value={selectedMonth} setValue={setSelectedMonth} type="month"/><FinanceRow label={t("monthlyRevenue")} value={money(monthlyRevenue)}/><FinanceRow label={t("monthlyPurchases")} value={money(monthlyPurchases)}/><FinanceRow label={t("monthlyExpenses")} value={money(monthlyExpenses)}/><FinanceRow label={t("monthlyContribution")} value={money(monthlyContribution)} emphasize/><FinanceRow label={t("scootersSold")} value={String(monthScooters.length)}/></div><div style={styles.expenseList}>{cashTransactions.length===0&&<div style={styles.emptyCard}>{t("noEntries")}</div>}{cashTransactions.map(x=><div key={x.id} style={styles.expenseRow}>{editingCashId===x.id?<div style={{width:"100%"}}><strong>{t("capitalIn")} bearbeiten · {x.owner_name}</strong><Field label={t("amountEuro")} value={editCashAmount} setValue={setEditCashAmount} type="money"/><Field label={t("date")} value={editCashDate} setValue={setEditCashDate} type="date"/><Field label={t("note")} value={editCashNote} setValue={setEditCashNote}/><button style={styles.primaryButton} onClick={()=>saveCashTransaction(x.id)}>Speichern</button><button style={styles.secondaryButton} onClick={cancelEditCashTransaction}>{t("cancel")}</button></div>:<><div><strong>{x.transaction_type==="capital_in"?t("capitalIn"):t("privateWithdrawal")} · {x.owner_name}</strong><div style={styles.small}>{x.transaction_date}{x.note?` · ${x.note}`:""}</div></div><div style={styles.expenseRight}><strong>{x.transaction_type==="capital_in"?"+":"−"}{money(x.amount)}</strong>{BUSINESS_USERS.includes(user)&&x.transaction_type==="capital_in"&&<button style={{...styles.deleteButton,color:"#fb923c",fontWeight:700}} onClick={()=>startEditCashTransaction(x)}>Bearbeiten</button>}<button style={styles.deleteButton} onClick={()=>deleteCashTransaction(x)}>{t("delete")}</button></div></>}</div>)}</div></>}  
  
     {view==="dashboard"&&<><div style={styles.dashboardHero}><div><div style={styles.small}>{t("timoStats")}</div><div style={styles.dashboardName}>{user}</div></div><div style={styles.dashboardRevenue}>💰 {money(userRevenue)}</div></div><div style={styles.dashboardGrid}><DashboardStat icon="🔧" value={userCompletedTasks} label={t("completedTasks")}/><DashboardStat icon="🛵" value={userCompletedScooters} label={t("completedScooters")}/><DashboardStat icon="🇺🇸" value={userEnglishTasks} label={`EN ${t("languageTasks")}`}/><DashboardStat icon="🇫🇷" value={userFrenchTasks} label={`FR ${t("languageTasks")}`}/></div><div style={styles.card}><h2>🏅 {t("badges")}</h2><div style={styles.badgeGrid}>{earnedBadges.length?earnedBadges.map((badge,i)=><div key={i} style={styles.badge}><span style={styles.badgeIcon}>{badge.icon}</span><strong>{badge.label}</strong></div>):<div style={styles.muted}>{t("nextBadge")}: 🔧 {t("mechanic1")}</div>}</div></div><div style={styles.card}><div style={styles.small}>{t("nextBadge")}</div><div style={styles.goalRow}><span>🔧 {t("mechanic2")}</span><strong>{Math.min(userCompletedTasks,15)} / 15</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userCompletedTasks/15*100)}%`}}/></div><div style={styles.goalRow}><span>🇫🇷 {t("frenchMechanic")}</span><strong>{Math.min(userFrenchTasks,5)} / 5</strong></div><div style={styles.progressBackground}><div style={{...styles.progressBar,width:`${Math.min(100,userFrenchTasks/5*100)}%`}}/></div></div><p style={styles.dashboardNote}>ℹ️ Sprachstatistiken zählen Aufgaben, die ab diesem Update auf EN oder FR erledigt und dabei von {user} abgeschlossen wurden.</p></>}  
  
