@@ -19,3 +19,5 @@
     "vite": "^6.0.0"
   }
 }
+
+npm install xlsx jspdf jspdf-autotable
